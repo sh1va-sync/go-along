@@ -1,0 +1,24 @@
+name: goalong
+
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${GOALONG_DB_NAME:?Set GOALONG_DB_NAME in database/.env}
+      POSTGRES_USER: ${GOALONG_DB_USER:?Set GOALONG_DB_USER in database/.env}
+      POSTGRES_PASSWORD: ${GOALONG_DB_PASSWORD:?Set GOALONG_DB_PASSWORD in database/.env}
+    ports:
+      - "127.0.0.1:${GOALONG_DB_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init/001-enable-extensions.sql:/docker-entrypoint-initdb.d/001-enable-extensions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  postgres_data:

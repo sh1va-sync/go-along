@@ -1,0 +1,5 @@
+# goAlong database
+
+The root `docker-compose.yml` defines the isolated development PostGIS service and its persistent `goalong_postgres_data` volume. This folder owns `.env.example` and the ignored local `.env`; root Compose commands must pass `--env-file database/.env`. `init/001-enable-extensions.sql` enables PostGIS on first initialization of a new volume only. It is not an application migration and does not run against existing databases on restart.
+
+`migrations/` is the authoritative TypeORM migration source. The first migration establishes the five logical schemas, PostGIS on a fresh database, a shared `updated_at` trigger function, and default table privileges for the restricted runtime role when that role exists. Future feature migrations add tables, their UUID defaults, UTC timestamps, foreign keys, CHECK constraints, and indexes. TypeORM `synchronize` and automatic migration execution remain disabled. Never point the runner at the unrelated `carpool_db` or its volume. See [local development](../docs/LOCAL_DEVELOPMENT.md) for target-aware migration, connection, backup, and restore commands.

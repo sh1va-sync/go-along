@@ -1,0 +1,290 @@
+# goAlong implementation status
+
+Updated: 2026-12-15. This is the task ledger described by `codex-agent-guidelines.md` and `docs/CODEX_EXECUTION_PLAN.md`. The database, NestJS backend, migrations, and Expo frontend scaffold exist; product modules remain pending.
+
+| Task | Status | Dependencies | Changed files | Evidence / manual checks | Blockers | Next task |
+| --- | --- | --- | --- | --- | --- | --- |
+| P0-T0: inventory repository | PASS | None | `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISIONS.md` | File, Git, instruction, and skill inventory below; no application change or runnable tests | None for P0-T0 | P0-T1 |
+| P0-T1: inspect Docker and database | PASS | P0-T0 | `docs/IMPLEMENTATION_STATUS.md`, `docs/DECISIONS.md` | Read-only Docker metadata and PostgreSQL queries below; connectivity verified; no volumes modified | No goAlong database exists; setup remains for P1-T0 | P0-T2 architecture and execution baseline |
+| P0-T2: architecture and execution baseline | PASS | P0-T1 PASS | `docs/ARCHITECTURE.md`, `docs/DATABASE_DESIGN.md`, `docs/API_REFERENCE.md`, `docs/SOCKET_EVENTS.md`, `docs/DECISIONS.md`, `docs/IMPLEMENTATION_STATUS.md` | Draft module boundaries, ER, REST/socket contracts, platform/provider strategy, decisions; documentation checks below | Provider terms/credentials and devices remain future implementation gates; no application exists | P1-T0 database infrastructure |
+| P1-T0: database infrastructure | PASS | P0-T2 PASS | `docker-compose.yml`, `database/.env.example`, `.gitignore`, `database/init/001-enable-extensions.sql`, `database/README.md`, `docs/LOCAL_DEVELOPMENT.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/IMPLEMENTATION_STATUS.md`; ignored local `database/.env` and backup | New isolated PostGIS service healthy; restart, PostGIS, backup and disposable restore verified below | Backend, migrations, least-privilege runtime role and production config remain future work | P1-T1 backend scaffold |
+| P1-T1: backend scaffold | PASS | P1-T0 PASS | `backend/package.json`, `backend/package-lock.json`, `backend/tsconfig.json`, `backend/eslint.config.mjs`, `backend/.env.example`, `backend/src/**`, `backend/test/health.test.mjs`, `backend/scripts/setup-dev-role.ps1`, `backend/README.md`, `.gitignore`, `README.md`, `docs/API_REFERENCE.md`, `docs/ARCHITECTURE.md`, `docs/LOCAL_DEVELOPMENT.md`, `docs/DECISIONS.md`, `docs/IMPLEMENTATION_STATUS.md`; ignored local `backend/.env` | Strict build/typecheck/lint passed; 8 integration tests passed; standalone HTTP 200 checks passed | App schema, migrations, feature modules, frontend, native/provider behavior remain pending | P1-T2 migration foundation |
+| P1-T2: migration foundation | PASS | P1-T1 PASS | `database/migrations/1765756800000-Foundation.js`, `backend/scripts/migrate.mjs`, `backend/test/migration.test.mjs`, `backend/src/database/data-source.ts`, `backend/package.json`, `backend/README.md`, `database/README.md`, `docs/LOCAL_DEVELOPMENT.md`, `docs/DATABASE_DESIGN.md`, `docs/DECISIONS.md`, `docs/IMPLEMENTATION_STATUS.md`; ignored backup | Isolated PostGIS DB migration/status, constraints, UUID/timestamps, runtime privileges and rerun verified; goAlong dev backed up and migrated; lint/typecheck/build and 9 tests passed | Feature tables, CI/prod migration deployment, native/provider behavior remain later work | P1-T3 frontend scaffold |
+| P1-T3: frontend scaffold | PASS | P1-T2 PASS | `frontend/**`, `README.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/IMPLEMENTATION_STATUS.md`; ignored `frontend/.env` | Strict typecheck, lint, 2 tests, Expo SDK 58 dependency check, Doctor 20/20, web and iOS JavaScript exports, Expo Go QR mode; user confirmed screen on physical iPhone through direct tunnel URL | Camera did not recognize terminal QR; phone-to-backend, SecureStore, Android runtime unverified | P1-T4 design system and navigation |
+| P1-T4: design system and navigation | PASS | P1-T3 PASS | `frontend/app/**`, `frontend/src/components/**`, `frontend/src/navigation/**`, `frontend/src/theme/**`, `frontend/tailwind.config.js`, `frontend/package.json`, `frontend/package-lock.json`, `frontend/README.md`, `docs/DESIGN_SYSTEM.md`, `docs/DECISIONS.md`, `docs/IMPLEMENTATION_STATUS.md` | Five Expo Router destinations; web static export, iOS/Android JavaScript exports, lint, strict typecheck, 2 existing tests, Expo dependency check; browser preview unavailable | Physical Android/iOS layouts, keyboard and screen-reader behavior still need manual verification; product APIs remain later tasks | P1-T5 |
+
+## P0-T0 findings
+
+- The only `AGENTS.md` found under this project is the root file. `codex-agent-guidelines.md` supplies the ledger convention. `docs/CODEX_EXECUTION_PLAN.md`, present on the follow-up inspection, defines P0-T0 as repository inventory and P0-T1 as Docker/database inspection. P0-T0 has no prerequisite.
+- `frontend/`, `backend/`, and `database/` are empty. `README.md`, `.gitignore`, `scripts` (a file), and the previous `docs/IMPLEMENTATION_STATUS.md` are empty. There are no app manifests, TypeScript configs, migrations, Compose files, tests, or application code.
+- The project folder has no local `.git`. Git resolves to `C:/Users/shiva`; every goAlong file was untracked in that parent repository before this update. The path-specific tracked diff was empty. Existing untracked files were preserved.
+- No database or Google/Expo credential variable names matching the inspected prefixes were present in the process environment. This does not prove credentials are unavailable elsewhere. No credential values were read or logged.
+- Windows `docker` is not on `PATH`; Docker Desktop is installed under the user-local `AppData/Local/Programs/DockerDesktop` path. The CLI there allowed read-only inspection. No container or data was changed.
+
+## P0-T1 environment report
+
+- Docker Desktop is running. `carpool_postgres` uses `postgis/postgis:17-3.5` and was healthy at inspection. It exposes port 5432 on all host IPv4 and IPv6 interfaces, joins `database_default`, and mounts the named volume `database_postgres_data` at `/var/lib/postgresql/data`.
+- Compose labels identify its owning project as `database`, configured under a separate `carpooling_app/database` directory. The container and volume belong to existing work; preserve them.
+- A read-only `psql` connection to `carpool_db` as the configured `carpool_admin` role succeeded. The live server reports PostgreSQL 17.5. Installed extensions include PostGIS 3.5.2, plus `postgis_topology`, `postgis_tiger_geocoder`, `pg_trgm`, and `fuzzystrmatch`.
+- Non-template databases are `carpool_db` and `postgres`; no goAlong database exists. A first attempt using role `postgres` failed because that role does not exist; the configured non-secret role name worked. No password or other secret value was read or logged.
+- Other containers observed: stopped `adoring_bhabha` (`postgis/postgis:17-3.5`), `demo-postgres-1` (`postgres:17-alpine`), `demo-redis-1` (`redis:7-alpine`), and `pedantic_bhaskara` (`hello-world`). None was started, stopped, or altered.
+- Proposed next setup: plan an isolated goAlong PostGIS database/service with its own named volume and non-conflicting host port under P1-T0. Do not repurpose `carpool_db` or the existing volume. This is a proposal, not a provisioned implementation.
+
+## Local skills discovered
+
+All paths are relative to the project root. Each listed `SKILL.md` was read. None names a separate required reference file. The pairings below are the dependencies stated by the skills or the root skill gate.
+
+| Skill file | Trigger | Related skills / dependency |
+| --- | --- | --- |
+| `.agents/skills/booking-engineer/SKILL.md` | Booking transitions or seat inventory | `database-engineer`, `realtime-engineer`, `qa-engineer` |
+| `.agents/skills/database-engineer/SKILL.md` | Schema, migrations, queries, seeds, retention | `geospatial-engineer` for routes, `booking-engineer` for seats, `qa-engineer` |
+| `.agents/skills/devops-engineer/SKILL.md` | Docker, configuration, CI, deployment, backups | `qa-engineer` for completed infrastructure changes |
+| `.agents/skills/expo-developer/SKILL.md` | Expo client and platform behavior | Design, map, realtime, security skills as affected; `qa-engineer` |
+| `.agents/skills/frontend-designer/SKILL.md` | Screens, interactions, accessibility, responsive design | `expo-developer`, `qa-engineer` |
+| `.agents/skills/ui-ux-design/SKILL.md` | UI/UX design deliverables and critiques before implementation | `frontend-designer` and `expo-developer` for application UI, `product-architect` for behavior or contract changes, `qa-engineer` for completed application changes |
+| `.agents/skills/geospatial-engineer/SKILL.md` | Spatial ride discovery and matching | `database-engineer`, `google-maps-engineer`, `qa-engineer` |
+| `.agents/skills/google-maps-engineer/SKILL.md` | Maps, Places, Routes, keys, attribution | `expo-developer`, `geospatial-engineer`, `qa-engineer` |
+| `.agents/skills/nestjs-developer/SKILL.md` | REST modules, DTOs, services, jobs | Booking, geospatial, realtime, security skills as affected; `qa-engineer` |
+| `.agents/skills/product-architect/SKILL.md` | Cross-layer behavior, contracts, sequencing | Specialist skills for affected layers; `qa-engineer` on completed changes |
+| `.agents/skills/qa-engineer/SKILL.md` | Completion validation for every application change | Affected spec and implementation; isolated real-boundary tests |
+| `.agents/skills/realtime-engineer/SKILL.md` | Socket rooms, chat, notification, tracking transport | Booking and security skills for rules; `qa-engineer` |
+| `.agents/skills/security-engineer/SKILL.md` | Auth, permissions, private data, secrets, abuse | `qa-engineer` |
+
+For P0-T0, `product-architect` guides sequencing, `devops-engineer` guides the environment inventory, and `qa-engineer` guides evidence. Their full paths are listed above. No application implementation skill was used to modify code.
+
+## Commands and results
+
+| Command | Result |
+| --- | --- |
+| `Get-ChildItem -Force -Recurse` and `rg --files --hidden` in the project | Enumerated files and confirmed empty application directories; pass |
+| `Get-ChildItem -Path . -Filter AGENTS.md -Recurse -Force` | One root `AGENTS.md`; pass |
+| Read `PRODUCT_SPEC.md` §§25, 30, 31, root instructions, playbook, and all 12 local `SKILL.md` files | Pass |
+| `git -c safe.directory=C:/Users/shiva status --short --untracked-files=all -- OneDrive/Documents/goAlong` from the parent worktree | All project files untracked before edits; pass |
+| `git -c safe.directory=C:/Users/shiva diff -- OneDrive/Documents/goAlong` | Empty tracked diff before edits; pass |
+| `docker ps --all ...` | Not runnable: Windows Docker CLI not found |
+| `wsl.exe --list --quiet` | `docker-desktop` listed; pass |
+| `wsl.exe -d docker-desktop -- docker ps --all ...` | Failed: Docker Desktop WSL distro rejects direct CLI use; no container inventory obtained |
+| User-local `docker.exe ps --all --format ...` | Pass: one healthy PostGIS container and four stopped containers identified |
+| User-local `docker.exe inspect carpool_postgres --format ...` | Pass: image, health, ports, network, volume, and Compose owner identified without environment values |
+| User-local `docker.exe exec carpool_postgres pg_config --version` | Pass: PostgreSQL 17.5 |
+| User-local `docker.exe exec carpool_postgres psql -U postgres ...` | Failed: role `postgres` does not exist; no database change |
+| User-local `docker.exe exec carpool_postgres printenv POSTGRES_USER` and `POSTGRES_DB` | Pass: read only non-secret role/database names; no password read |
+| User-local `docker.exe exec carpool_postgres psql -U carpool_admin -d carpool_db -Atqc 'SELECT ...'` | Pass: server 17.5, database list, and PostGIS 3.5.2 verified with read-only queries |
+| Lint, typecheck, build, tests | Not runnable: no application, package manifests, or test configuration exists. No pass claim made. |
+
+No device, browser, or provider manual check was performed. P0-T1 verified read-only PostgreSQL connectivity and PostGIS availability; goAlong application database behavior is unverified. Android, iOS, web, and Google Maps behavior are unverified.
+
+## P0-T2 completion record
+
+- `docs/CODEX_EXECUTION_PLAN.md` defines this task and lists P0-T1 as its prerequisite; P0-T0 and P0-T1 were PASS before work. The existing root `AGENTS.md` already contains persistent engineering conventions, skill gates, and safety rules, so it was preserved. No nested `AGENTS.md` exists.
+- Reconciled the spec with the actual repository: there are no frontend/backend/database implementation files, migrations, tests, or live API/socket contracts. All new architecture and ER/API/socket documents say draft and make no implementation claim.
+- Read the twelve discovered repository skills listed above. All are applicable to the cross-layer baseline; their exact paths, triggers, and dependencies are in the skill inventory. They reference each other and the spec, with no additional required reference file.
+- Positive documentation check: the baseline names the mandatory stack and includes module boundaries, ER relationships, API and socket authorization, platform adapters, provider gates, sequencing, and unresolved decisions. Negative check: no app file, migration, container, database, or credential was changed; no draft endpoint or event is labelled live.
+- Git before and after edit: every goAlong file was untracked in the parent repository, including existing `.vscode/settings.json` and `docs/CODEX_EXECUTION_PLAN.md`; path-specific tracked diff was empty. Existing untracked work was preserved.
+- No lint, strict typecheck, build, unit, integration, or end-to-end test can run: no application manifests, source, migrations, or test runner exist. Documentation structure checks are the only relevant validation. No manual web/native/provider check was performed.
+- Next task is P1-T0. Its isolated PostGIS environment must preserve the separate `carpooling_app` database and volume. D-006 must be resolved before route geometry persistence work.
+
+### P0-T2 validation commands
+
+| Command | Result |
+| --- | --- |
+| `Get-Content` on spec §§25, 30, 31 and affected behavior sections, root `AGENTS.md`, ledger, execution plan, decisions, and all `.agents/skills/*/SKILL.md` | Pass: source material read; no nested `AGENTS.md` |
+| `Get-ChildItem -Force frontend,backend,database` and `rg --files --hidden frontend backend database` | No application files; `rg` exits 1 because there are no matches |
+| `Get-Item` for six P0-T2 docs and `rg -n` for required headings/tables | Pass: architecture, ER, REST, socket, decisions, and status sections present |
+| `git -c safe.directory=C:/Users/shiva status --short --untracked-files=all -- OneDrive/Documents/goAlong` | Pass: project files remain untracked; new docs visible; no existing file removed |
+| `git -c safe.directory=C:/Users/shiva diff -- OneDrive/Documents/goAlong` | Empty because the project files are untracked in the parent repository; this is not a review of untracked file contents |
+| Lint, strict typecheck, build, unit/integration/E2E tests | Not runnable: no app source, package manifest, migrations, or test configuration exists |
+
+No browser, Android/iOS, Google Maps, email, push, or goAlong database behavior was manually verified. The P0-T1 read-only PostgreSQL/PostGIS connection is the only provider/environment runtime check.
+
+## P1-T0 completion record
+
+- Read `PRODUCT_SPEC.md` §§3, 4, 21, 22, 24, 25, 28, 29, root `AGENTS.md`, the task ledger, affected docs and repository files. No nested `AGENTS.md` exists. P0-T2 was PASS before this task. Git's tracked diff was empty and project files were untracked in the parent repository; existing files were preserved.
+- Discovered skills are listed by exact path in the table above. Applied `.agents/skills/devops-engineer/SKILL.md`, `.agents/skills/database-engineer/SKILL.md`, `.agents/skills/security-engineer/SKILL.md`, and `.agents/skills/qa-engineer/SKILL.md`; their workflows call for environment inventory, isolated persistent setup, secret protection, and real-boundary verification. No additional required reference files were named.
+- Before provisioning, `carpool_postgres` was healthy on port 5432 with its own persistent volume. Docker Compose v5.7.0 and local `postgis/postgis:17-3.5` image were present; port 5433 had no listener. No image was downloaded.
+- Created Compose project `goalong`, container `goalong-db-1`, network `goalong_default`, and volume `goalong_postgres_data`. Its database binds only `127.0.0.1:5433`, has a health check, and runs a PostGIS extension initialization script on first volume creation. The credential was generated locally in ignored `.env`; its value was never printed. `.env` and `backups/` are ignored by Git.
+- Verified `goalong_dev` on PostgreSQL 17.5 with PostGIS 3.5.2. `compose stop db` and `compose start db` preserved the named volume and PostGIS; health returned to healthy. `Test-NetConnection 127.0.0.1 -Port 5433` returned `True`.
+- Created a custom-format backup of only the new development database, copied it into ignored `backups/`, restored it into a new `goalong_restore_test` database, and verified PostGIS 3.5.2 in that disposable restore. The test database and backup remain for inspection; neither contains application data. No application migration or seed was run.
+- During final inspection, the unrelated `carpool_postgres` container was found stopped with exit code 0; the cause was not established. It was started to restore its initial state. Final inspection showed both `carpool_postgres` and `goalong-db-1` healthy with their separate original volumes and ports.
+- Backend and frontend manifests/source did not exist at P1-T0, so lint, TypeScript checks, application build, and application tests were not runnable then. Docker/SQL/backup checks were the relevant P1-T0 validation. No web/native/provider UI manual check was performed. Host TCP reachability was checked; authenticated host-side client login was not checked.
+
+### P1-T0 commands and actual results
+
+| Command | Result |
+| --- | --- |
+| User-local `docker.exe compose version` and `docker.exe image inspect postgis/postgis:17-3.5` | PASS: Compose v5.7.0 and image present locally |
+| `docker.exe compose config --quiet` | PASS; no interpolated secrets printed |
+| `docker.exe compose --env-file .env.example config --quiet` | Expected failure: blank `GOALONG_DB_PASSWORD` is rejected before startup; no secret printed |
+| `git check-ignore -v` for `.env` and backup path | PASS: both ignored |
+| `docker.exe compose up -d --no-build --pull never db` | PASS: isolated network, volume, and container created; no pull |
+| `docker.exe compose ps` and `docker.exe inspect goalong-db-1 --format ...` | PASS: healthy, `127.0.0.1:5433`, `goalong_postgres_data` |
+| `docker.exe compose exec -T db psql -U goalong_admin -d goalong_dev -Atqc 'SELECT ...'` | PASS: PostgreSQL 17.5, PostGIS 3.5.2 |
+| `docker.exe compose stop db`; `docker.exe compose start db`; repeat health/extension/volume checks | PASS: safe restart with persistent volume and extension |
+| `Test-NetConnection 127.0.0.1 -Port 5433 -InformationLevel Quiet` | PASS: `True` |
+| `docker.exe compose exec -T db pg_dump ... -Fc`; `docker.exe compose cp ...`; `createdb goalong_restore_test`; `pg_restore ...` | PASS: backup and restore into disposable database; PostGIS 3.5.2 verified there |
+| `docker.exe start carpool_postgres`; final `docker.exe ps`/`inspect` | PASS: unrelated container restored to healthy on its original volume and port |
+| `rg -n` for Compose, PostGIS init, and documentation sections; `Test-Path` for app manifests/migrations | PASS: required infrastructure/docs present; no backend, frontend, or migrations yet |
+| Final `git status --short --untracked-files=all` and `git diff` scoped to goAlong | PASS: intended files visible as untracked; `.env` and backup absent due ignore; tracked diff empty because project is untracked |
+| Lint, strict typecheck, backend/frontend build, application tests | Not runnable: no application source or package manifests exist |
+
+Next task: P1-T1 backend scaffold. Use the isolated database, define a restricted runtime role before backend connectivity, and preserve the existing carpool database. Do not treat this infrastructure check as verification of migrations or application behavior.
+
+### P1-T0 environment-file organization correction
+
+The user requested that database environment files live under `database/`. Moved the existing ignored root `.env` to `database/.env` without reading or printing its value, and moved the template to `database/.env.example`. The root Compose file remains per spec; all documented Compose commands now use `--env-file database/.env`. This is recorded as D-008. The running container and volume were not recreated or reset.
+
+Verification: root `.env` and `.env.example` are absent; both database paths exist. `docker compose --env-file database/.env config --quiet` passed; `compose ... ps` showed the existing service healthy on `127.0.0.1:5433`; a read-only query returned `goalong_dev|3.5.2`. `git check-ignore -v` confirmed `database/.env` remains ignored and final Git status lists `database/.env.example` but not the secret. `docker compose --env-file database/.env.example config --quiet` failed as expected because the example password is blank. No application lint/typecheck/build/tests are runnable yet because the frontend and backend still have no source or manifests. No browser or native manual check was performed.
+
+## P1-T1 completion record
+
+- Prerequisite P1-T0 was PASS and the isolated `goalong-db-1` container was healthy before work. Root `AGENTS.md` is the only project agent file. The backend directory had no files; the pre-change path-specific Git diff was empty, and all goAlong files were untracked in the parent repository. Existing files and the unrelated `carpool_postgres` database were preserved.
+- Read `PRODUCT_SPEC.md` §§3, 4, 21, 22, 24, 25, 28, 29, the ledger, execution plan, affected docs, and the applicable skill files: `.agents/skills/product-architect/SKILL.md`, `.agents/skills/nestjs-developer/SKILL.md`, `.agents/skills/database-engineer/SKILL.md`, `.agents/skills/security-engineer/SKILL.md`, `.agents/skills/devops-engineer/SKILL.md`, and `.agents/skills/qa-engineer/SKILL.md`. Their exact paths, triggers, and pairings are in the inventory above; none specified an additional required reference file.
+- Created a pinned NestJS 12 / TypeScript 6 / TypeORM 1 backend with strict compilation, validated `backend/.env`, explicit TypeORM datasource options, `synchronize: false`, `migrationsRun: false`, and a future authoritative migration glob under `database/migrations`. No application schema or migration was created or run in P1-T1.
+- Added `/api/v1` health and readiness endpoints, Swagger JSON/UI in configured development mode, JSON error envelopes and redacted JSON logs, Helmet, allowlisted CORS, and a global in-memory HTTP throttle. The health response is an explicit DTO; no auth, ride, or booking endpoint is represented as live.
+- Created local `goalong_runtime` with a generated secret stored only in ignored `backend/.env`. A read-only role check confirmed `rolsuper=f`, `rolcreatedb=f`, and `rolcreaterole=f`. The role setup script was exercised on the existing-role path and left its password unchanged. Its fresh-role branch was not separately tested; the same SQL operations were run successfully during initial local creation.
+- The first test run passed 6/8 and found two defects: an error path omitted the global prefix and a test set the throttle limit after module import. Both were fixed. Final `npm run lint`, `npm run typecheck`, `npm run build` (through `npm test`), and `npm test` passed: 8 tests, 0 failures. The readiness success test queries real PostgreSQL/PostGIS using the restricted role; the 503 test simulates a failed query without writing data. CORS allows the configured origin and omits it for an untrusted origin. Helmet, Swagger, 404 envelope, and 429 throttle were checked over HTTP.
+- Health tests use Node's built-in runner with Supertest for P1-T1. The spec's broader Jest and CI setup remains for P1-T5; this is a scoped tooling choice, not a claim that the full test matrix is complete.
+- Standalone `node dist/main.js` was started from `backend/`. PowerShell HTTP requests returned 200 from `/api/v1/health`, `/api/v1/health/ready`, and `/api/docs-json`; the process was then stopped. No browser UI, Android, iOS, email, Maps, or push behavior was checked. The database tests performed read-only queries and created no application test data.
+- `npm ls --depth=0` passed. Both installs reported 0 audit vulnerabilities; npm blocked an optional `@scarf/scarf` postinstall telemetry script. Final `git check-ignore -v` confirmed `backend/.env`, `backend/node_modules`, and `backend/dist` are ignored. Final path-scoped Git status showed the intended new backend files as untracked; tracked diff remained empty because the project itself is untracked in the parent repository. The smoke-test listener was stopped, and `goalong-db-1` remained healthy.
+
+### P1-T1 commands and actual results
+
+| Command | Result |
+| --- | --- |
+| `npm view` for Nest, TypeORM, TypeScript, lint and support package versions/peers | PASS outside network sandbox; selected mutually compatible release ranges |
+| `npm.cmd install --save-exact ...` and `npm.cmd install --save-dev --save-exact ...` in `backend/` | PASS; lockfile generated; 0 audit vulnerabilities reported |
+| `npm.cmd run lint` | PASS after test file used ESM imports |
+| `npm.cmd run typecheck` | PASS with strict TypeScript |
+| `npm.cmd run test` | PASS final: 8/8, 0 failed; includes build and real DB readiness |
+| `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup-dev-role.ps1` | PASS existing-role path; no password change |
+| `docker compose ... psql` role query | PASS: `goalong_runtime` is not superuser and cannot create roles/databases |
+| `node dist/main.js` plus `Invoke-WebRequest` health, readiness and Swagger JSON | PASS: all three returned 200; process stopped after smoke check |
+| `npm.cmd ls --depth=0` | PASS: installed dependency tree consistent |
+| Browser, Android/iOS, provider manual checks | Not run; those integrations do not exist in P1-T1 |
+
+P1-T2 must implement migrations and grants to the runtime role in an isolated target. It must not enable TypeORM synchronization or apply migrations to `carpool_db`.
+
+## P1-T2 completion record
+
+- Prerequisite P1-T1 was PASS. Read `PRODUCT_SPEC.md` §§3, 4, 21, 22, 24, 25, 28, 29, the root `AGENTS.md`, task plan and ledger, affected backend/database files, and applicable skill files at `.agents/skills/database-engineer/SKILL.md`, `.agents/skills/product-architect/SKILL.md`, `.agents/skills/nestjs-developer/SKILL.md`, `.agents/skills/devops-engineer/SKILL.md`, `.agents/skills/security-engineer/SKILL.md`, and `.agents/skills/qa-engineer/SKILL.md`. Their triggers/dependencies are inventoried above. None requires an additional reference file. No nested `AGENTS.md` exists.
+- Before work, the parent Git worktree showed all goAlong files as untracked and a path-scoped tracked diff of zero. Preserved existing application and infrastructure. The goAlong container was healthy; `goalong_dev` had PostGIS 3.5.2 and no application schemas/tables. No unrelated database was used.
+- The authoritative TypeORM migration adds five logical schemas, the shared update timestamp trigger, and restricted runtime schema/default DML grants. PostgreSQL 17's built-in `gen_random_uuid()` is the UUID strategy. Feature migrations will add per-table keys, timestamps, constraints and indexes when those domains are built. The `down` path deliberately refuses to drop schemas. `synchronize: false` and `migrationsRun: false` remain enforced.
+- Created a new isolated database `goalong_test_p1t2_20261215`; it remains available for further isolated tests and was not reset. A pre-migration `goalong_dev` backup is in ignored `backups/goalong-before-p1t2-20261215.dump`; `pg_restore -l` read it successfully. After test verification, the migration was explicitly applied to `goalong_dev` with 1/1 applied. No seed data was created.
+
+### P1-T2 commands and actual results
+
+| Command (working directory where needed) | Result |
+| --- | --- |
+| `docker compose --env-file database/.env ps` | `goalong-db-1` healthy on loopback port 5433 |
+| `docker compose --env-file database/.env exec -T db psql ...` read-only baseline | PostGIS 3.5.2; no app schemas/tables |
+| `docker compose --env-file database/.env exec -T db createdb -U goalong_admin goalong_test_p1t2_20261215` | Exit 0; new isolated DB |
+| `npm run migrate -- --command status --env-file ../database/.env --database goalong_test_p1t2_20261215` | Before: 0/1 pending |
+| `npm run migrate -- --command up --env-file ../database/.env --database goalong_test_p1t2_20261215` | Applied 1; status 1/1 |
+| Same `up` command repeated | Applied 0; status 1/1 |
+| `npm run migrate -- --command status --env-file ../database/.env --database carpool_db` | Rejected before connection, exit 1 |
+| `$env:GOALONG_TEST_DB='goalong_test_p1t2_20261215'; npm run test:migrations` | 1 passed, 0 failed, real PostGIS database; valid UUID/timestamps, trigger, default grants, negative CHECK case |
+| `docker compose ... pg_dump -Fc`, `docker compose ... cp`, `docker compose ... pg_restore -l` | Backup created/copied to ignored folder; archive listing readable |
+| `npm run migrate -- --command up --env-file ../database/.env --database goalong_dev` | Applied 1; 1/1, no pending |
+| `npm run lint`, `npm run typecheck`, `npm run build` | Pass, exit 0 each |
+| `npm test` | 8 passed, 0 failed, real readiness DB query |
+| `node --check` on migration, runner and migration test | Pass, exit 0 each |
+
+The first post-change `npm test` failed 8/9 because its glob included the isolated test without `GOALONG_TEST_DB`; the scripts were separated and both suites reran successfully. The first attempt to lint `../database/migrations` from the backend config failed because ESLint could not resolve that config outside `backend/`; backend lint and `node --check` on the external migration then passed. No web/native/provider checks apply to this database-only task. Production migration deployment and feature-table behavior remain unverified and belong to later tasks.
+
+## P1-T3 completion record (original scaffold; SDK choice superseded below)
+
+- Prerequisite P1-T2 was PASS. Read `PRODUCT_SPEC.md` §§3, 4, 21, 22, 24, 25, 28, 29; root `AGENTS.md`; the plan and ledger; existing architecture/API docs and backend health DTO; and applicable skills at `.agents/skills/expo-developer/SKILL.md`, `.agents/skills/frontend-designer/SKILL.md`, `.agents/skills/product-architect/SKILL.md`, `.agents/skills/security-engineer/SKILL.md`, `.agents/skills/devops-engineer/SKILL.md`, and `.agents/skills/qa-engineer/SKILL.md`. Their triggers and related dependencies are inventoried above. None requires a separate reference file. No nested `AGENTS.md` exists.
+- Before work, `frontend/` did not exist, every goAlong file was untracked in the parent Git worktree, and the path-scoped tracked diff was empty. Existing backend, database, containers, and data were preserved.
+- Initialized the official Expo Router SDK 57 TypeScript template; removed demo tabs and screen code. Added NativeWind 4.2.7, React Native Paper 5, TanStack Query, Zustand, React Hook Form/Zod resolver, SecureStore native adapter, web HttpOnly-cookie boundary, typed readiness API client, public URL validation, development client/EAS profile, and a single real readiness route. No feature journeys, seed data, auth success, maps, push, or paid service was fabricated. The frontend `.env` holds only the public local API URL and is ignored by Git.
+- NativeWind stable v4 documentation explicitly supports Expo SDK 57; SDK 58 is newer but that pairing was not confirmed. See D-011. Template icons are placeholders. Five-tab navigation and visual system belong to P1-T4.
+
+### P1-T3 commands and actual results
+
+| Command | Result |
+| --- | --- |
+| `npx create-expo-app@latest frontend --template tabs@sdk-57 --no-install --no-agents-md` | Official template created; no existing frontend files overwritten |
+| `npm install --ignore-scripts --no-audit --no-fund` | Initial registry connection reset; retried with network access and later install completed; lockfile created |
+| `npm view ...` for framework, UI, form and NativeWind metadata | Version/peer metadata inspected before pinning |
+| `npm run typecheck` | First run failed on missing CSS declaration; after `global.d.ts`, passed |
+| `npm test` | 2 passed, 0 failed; accepted local API URL and rejected missing/insecure/wrong-prefix URLs |
+| `npx expo install --check` | First sandbox attempt blocked by network access; elevated rerun: dependencies up to date |
+| `npm run build:web` | Pass; static `/`, `/_sitemap`, and `+not-found` exported to ignored `frontend/dist` |
+| `npm run lint` | First Expo default command failed because its template `components/` folder had been removed; targeted `eslint app src tests` passed |
+| `npm ls --depth=0` | Pass; pinned Expo 57, NativeWind 4.2.7, Paper 5.15.5 and requested state/form packages installed |
+| `npx expo config --json` | Pass; app slug, Metro web bundler, and Android/iOS development IDs resolved |
+| `npm start` in backend, `npm run web -- --port 8081` in frontend, `Invoke-WebRequest` | Web `/` returned 200; backend `/api/v1/health/ready` returned 200 with PostGIS enabled and `Access-Control-Allow-Origin: http://localhost:8081` |
+
+Manual browser UI automation reported “browser access host is unavailable,” so no screenshot or visual interaction check was possible. `adb` and an Android SDK were not available; Windows has no Xcode/iOS build toolchain. Native development builds and SecureStore operation remain unverified. The web dev server reported a DevTools download permission fallback but continued to serve the app. No provider credentials or devices were used. Next task: P1-T4 design system and navigation.
+
+### P1-T3 iPhone Expo Go correction
+
+The user reported that scanning the QR on a physical iPhone did not open the app. Inspection found two causes: `expo-dev-client` made plain `npx expo start` target a development build, and the scaffold was on SDK 57 while the current App Store Expo Go uses SDK 58. The user stopped their running Expo process to release Windows file locks. The SDK 57 generated installation and lockfile were saved under ignored `backups/`; an interrupted PowerShell move also left a partial ignored dependency backup there. No application source or database data was reset.
+
+The frontend now uses SDK 58.1.3 with Expo's expected React 19.3/React Native 0.88.2 and aligned Expo packages. `npm start` uses `expo start --go`; `npm run start:dev-client` remains for a separately installed development build. The README documents iPhone Camera scanning, same-account Expo sign-in, same Wi-Fi/Local Network permission, tunnel fallback, and the phone's separate API reachability requirement.
+
+| Correction command | Actual result |
+| --- | --- |
+| `npm install expo@~58.1.3` | Installed Expo 58.1.3; initial peer warning from old SDK 57 tree |
+| `npx expo install --fix` | Updated package manifest, but npm stopped on old installed Router/Symbols peer conflict; no force/legacy peer bypass used |
+| Clean `npm install --ignore-scripts --no-audit --no-fund` after preserving old generated dependencies | Pass; new lockfile and SDK 58 tree installed |
+| `npx expo install --check` | Pass; dependencies up to date |
+| `npm run lint`, `npm run typecheck`, `npm test` | Pass; 2/2 tests |
+| `npm run build:web` | Pass; static routes exported |
+| `npx expo-doctor@latest` | 20/20 checks passed |
+| `npx expo start --go --port 8081` | QR printed with “Using Expo Go”; `exp://` Metro URL shown; server stopped after check |
+| `npx expo export --platform ios --output-dir dist/ios-check` | First sandbox run denied Hermes compiler execution; elevated rerun passed and emitted iOS Hermes bundle |
+
+The user reported that iPhone Camera still did not open the terminal QR. `expo whoami` confirmed the CLI was signed in. `npx expo start --go --tunnel --port 8081` produced a temporary `exps://` Expo Go link; Metro received and completed an iOS bundle request. The user pasted that link in Expo Go → Home → Enter URL and confirmed the goAlong screen opened on the physical iPhone. The tunnel was stopped afterward. Camera QR recognition, phone-to-backend readiness, SecureStore, and Android behavior remain unverified. The exact `exps://` address was temporary and is intentionally omitted from durable docs.
+
+### P1-T3 re-review (2026-12-15)
+
+The repeated P1-T3 request was treated as a review of the existing PASS task. Re-read `PRODUCT_SPEC.md` §§3, 4, 21, 22, 24, 25, 28, 29; root `AGENTS.md`; the task plan; applicable skills listed above; the frontend manifest, configuration, route, API/storage adapters, test, and backend readiness contract. The only project `AGENTS.md` is at the root. The parent Git worktree still shows all goAlong files as untracked and a path-scoped tracked diff of zero; no existing application file, database, or container was changed in this review. P1-T2 remains PASS and P1-T3 remains PASS. No new architectural decision was needed.
+
+| Re-review command (`frontend/`) | Actual result |
+| --- | --- |
+| `npm.cmd run lint` | Pass (exit 0) |
+| `npm.cmd run typecheck` | Pass (exit 0) |
+| `npm.cmd test` | 2 passed, 0 failed; Node emitted a non-fatal module-type warning for direct `.ts` test import |
+| `npm.cmd run build:web` | Pass; three static routes exported to ignored `dist/` |
+| `npx.cmd expo install --check` | Pass; dependencies up to date |
+
+The earlier iOS JavaScript export, Expo Doctor 20/20, and physical iPhone screen check remain the available native evidence; no new native build or device check was performed. Native development builds, SecureStore behavior, Android runtime, and phone-to-backend access remain unverified. Next task: P1-T4.
+
+### P1-T4 design system and navigation (2026-12-15)
+
+P1-T3 was PASS before this task. Read `PRODUCT_SPEC.md` §§3, 4, 21, 22, 24, 25, 28, 29 and relevant journey content, the root `AGENTS.md`, this ledger, the P1-T4 plan, frontend routes/config/components and existing readiness API. No nested `AGENTS.md` exists. Discovered the `.agents/skills/**/SKILL.md` files inventoried above. Applied `.agents/skills/ui-ux-design/SKILL.md`, `.agents/skills/frontend-designer/SKILL.md`, `.agents/skills/expo-developer/SKILL.md`, `.agents/skills/product-architect/SKILL.md`, and `.agents/skills/qa-engineer/SKILL.md`; none names a required separate reference file. The parent Git worktree shows all goAlong files as untracked, with an empty path-scoped tracked diff. Existing work, database, and containers were preserved.
+
+The shared layout now offers Explore, My Rides, Publish, Messages, and Profile routes. A green palette, typography/spacing/radius/elevation tokens, Paper theme, NativeWind colours, reusable controls and feedback states, mobile bottom navigation, and desktop sidebar are in place. Explore still calls the real readiness endpoint; other screens explicitly say their product features are pending. `docs/DESIGN_SYSTEM.md` and D-013 record the design and behavior. No authentication, ride, chat, location, or provider data was invented.
+
+| Command / check (`frontend/` unless stated) | Actual result |
+| --- | --- |
+| `npm.cmd ci --ignore-scripts --no-audit --no-fund` | First sandbox run failed on npm cache `EPERM`; approved rerun passed and restored 895 packages |
+| `npx.cmd expo install @expo/vector-icons` | First sandbox run failed on network `EACCES`; approved rerun passed; Expo selected the SDK 58 compatible package; npm reported three moderate advisories, not modified by this task |
+| `npx.cmd expo install --check` | Pass; dependencies up to date |
+| `npm.cmd run typecheck` | Initially failed because ignored Expo typed-route definitions still listed only the old route; `npx.cmd expo start --web --port 8085` regenerated them, and final typecheck passed |
+| `npm.cmd run lint` | Pass |
+| `npm.cmd test` | 2 passed, 0 failed; existing API-config tests only; Node emitted a non-fatal module-type warning |
+| `npm.cmd run build:web` | Pass; five public destination routes and root route exported; prerendered Explore HTML contains five navigation links and `aria-current="page"` on Explore |
+| `npx.cmd expo export --platform ios` | First sandbox run could not execute Hermes; approved rerun passed and emitted iOS Hermes bundle |
+| `npx.cmd expo export --platform android` | Pass; emitted Android Hermes bundle |
+
+The local browser preview host was unavailable, so responsive appearance and keyboard interaction were not visually checked. No physical device test or signed native development build was run for P1-T4. Manual checks: open the five destinations at narrow phone, large phone, and desktop widths; inspect bottom safe area/sidebar, keyboard focus, screen-reader labels, text scaling, and retry behavior with reachable and unreachable backend URLs. P1-T5 is next: quality and automation.
+The final small current-page and not-found styling edits were followed by passing typecheck and lint; native exports were run immediately before those edits.
+
+### P1-T4 regression correction
+
+The user reported a blank web root at `localhost:8081` and poorly arranged phone icons. Reproduced the first issue: `GET /` returned HTTP 200 with a 1.2 KB blank shell because its only route component was a client-side redirect. After moving the root screen into the shared route group, `GET /` returned HTTP 200 with Explore content and all five destinations; the final static `dist/index.html` also contains Explore and the navigation links. Inspected the web HTML and found that Expo Router's `Link asChild` did not preserve callback-based `Pressable` layout styles on its anchor. Navigation now uses static styles for five equal-width phone targets, with one compact Publish action. The web root was checked through the same localhost:8081 server after the fix. Browser visual inspection remains unavailable because the computer-use browser host is unavailable, and a physical phone appearance check is still needed.
+
+Correction checks in `frontend/`: `npm.cmd run typecheck` passed; `npm.cmd run lint` passed; `npm.cmd test` passed 2/2 existing tests; `npm.cmd run build:web` passed and exported `/` with rendered content; `npx.cmd expo export --platform ios` passed and emitted a Hermes bundle. No database, backend, or external service changed. P1-T4 remains PASS with visual device verification outstanding; next task remains P1-T5.
+
+Further web report: the user confirmed Expo Go renders but web has no usable scrolling or visible navigation. The `app/+html.tsx` scroll reset explicitly set `body` overflow to hidden. Removed that reset and made web navigation a visible top header, with horizontal desktop controls; native phone navigation remains at the bottom. `GET /` on the user's localhost:8081 server returned HTTP 200 with Explore and all five links, and the generated HTML now allows body scrolling. Browser visual interaction is still unverified because the browser access host is unavailable. Final strict typecheck, lint, and web export were rerun after this change; results are recorded below.
+
+| Final web correction check | Actual result |
+| --- | --- |
+| `npm.cmd run typecheck` | Pass (exit 0) |
+| `npm.cmd run lint` | Pass (exit 0) |
+| `npm.cmd test` | 2 passed, 0 failed (existing API-config tests) |
+| `npm.cmd run build:web` | Pass (exit 0), 14 static routes including contentful `/` |
+| `Invoke-WebRequest http://127.0.0.1:8081/` | HTTP 200; HTML contains Explore and all five navigation destinations, puts navigation before content, and includes `overflow: auto` without the previous `overflow:hidden` reset |
+
+The user hard-refreshed `localhost:8081` and confirmed that top navigation is visible and Explore scrolls. Browser automation remains unavailable, and detailed responsive widths, keyboard navigation, and screen-reader behavior have not been verified.
