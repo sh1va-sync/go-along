@@ -27,7 +27,7 @@ GET http://127.0.0.1:3000/api/docs-json
 
 Run `npm run lint`, `npm run typecheck`, `npm run build`, and `npm test` from `backend/`. The health integration test connects read-only to the configured goAlong database and simulates a failed query only for the 503 path. It creates no tables or test users. Future spatial and booking tests need their own isolated PostGIS database.
 
-This foundation uses Node's test runner with Supertest. The spec's broader Jest setup and CI test matrix belong to P1-T5.
+P1-T5 adds Jest with Supertest for the same real Nest HTTP boundary, plus a database-free Jest configuration test. See [testing](../docs/TESTING.md) for isolated database requirements and CI commands.
 
 ## Data boundary
 

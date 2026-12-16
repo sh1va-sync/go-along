@@ -1,0 +1,68 @@
+name: Quality
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Start fresh isolated PostGIS and run integration tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NODE_ENV=test
+          export GOALONG_TEST_DB=goalong_test_ci
+          export GOALONG_TEST_ADMIN_PASSWORD="$(openssl rand -hex 32)"
+          umask 077
+          printf 'POSTGRES_USER=goalong_admin\nPOSTGRES_PASSWORD=%s\n' "$GOALONG_TEST_ADMIN_PASSWORD" > "$RUNNER_TEMP/goalong-postgres.env"
+          docker run -d --name goalong-ci-postgis --env-file "$RUNNER_TEMP/goalong-postgres.env" -p 127.0.0.1:5433:5432 postgis/postgis:17-3.5
+          for attempt in {1..45}; do
+            if docker exec goalong-ci-postgis pg_isready -U goalong_admin -d postgres >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          docker exec goalong-ci-postgis pg_isready -U goalong_admin -d postgres
+          node scripts/setup-test-db.mjs
+          cp .env.ci .env
+          cp ../database/.env.ci ../database/.env
+          npm run migrate -- --command up --env-file ../database/.env --database "$GOALONG_TEST_DB"
+          npm run test:migrations
+          npm test
+          npm run test:jest
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npx expo customize tsconfig.json
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run test:ui
+      - run: npm run build:web

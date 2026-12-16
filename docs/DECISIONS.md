@@ -83,3 +83,9 @@ Use five stable Expo Router paths for Explore, My Rides, Publish, Messages, and 
 P1-T4 correction: render Explore at `/` inside the shared layout. A client-only redirect emitted a blank root HTML shell on web. Keep `/explore` as an alternate route. Use static navigation link layout styles so the link wrapper retains the intended five equal-width mobile targets; show Publish as one compact central action.
 
 Web correction: remove the HTML scroll reset that locked `body` scrolling, and put web navigation in a visible top header. Wide web uses horizontal navigation, while native phone retains its bottom bar. This keeps the platform-specific layout simple without changing the five destinations.
+
+## D-014 — Isolated quality gates
+
+Date: 2026-12-16. Status: implemented for P1-T5; hosted CI execution unverified.
+
+Keep the existing Node and Supertest coverage, add Jest 30 for backend HTTP and frontend React Native component tests, and run both test styles in CI. The workflow creates a fresh PostGIS 17 container with a generated password on a loopback-only port. A guarded setup script creates a named `goalong_test_*` database and restricted runtime role, refuses existing targets and output files, and writes credentials only to ignored local files. Run explicit migrations before database tests. This prevents CI from depending on or modifying the persistent development database. Node 26 is used across both jobs to satisfy the repository's package engines and Expo SDK 58. The workflow is configured but has not run on GitHub yet.

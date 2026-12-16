@@ -1,6 +1,6 @@
 # Local development: database foundation
 
-Status: P1-T0 database setup. The P1-T1 backend foundation now exists; see [backend setup](../backend/README.md). The frontend does not exist yet. This setup creates a separate local PostGIS service and persistent volume. It does not touch the existing `carpool_postgres` service from `carpooling_app`.
+Status: P1-T0 database setup with later backend and frontend foundations; see [backend setup](../backend/README.md) and [frontend setup](../frontend/README.md). This setup creates a separate local PostGIS service and persistent volume. It does not touch the existing `carpool_postgres` service from `carpooling_app`.
 
 ## Prerequisites and secrets
 
