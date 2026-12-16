@@ -86,6 +86,6 @@ Web correction: remove the HTML scroll reset that locked `body` scrolling, and p
 
 ## D-014 — Isolated quality gates
 
-Date: 2026-12-16. Status: implemented for P1-T5; hosted CI rerun pending.
+Date: 2026-12-16. Status: implemented and verified for P1-T5 in GitHub Actions run 49795353205.
 
 Keep the existing Node and Supertest coverage, add Jest 30 for a database-free backend configuration check and frontend React Native component tests, and run both test styles in CI. NestJS 12's ES modules fail when the compiled CommonJS backend is loaded through Jest's CommonJS runtime, while the Node test runner successfully exercises the real Nest HTTP boundary. The workflow creates a fresh PostGIS 17 container with a generated password on a loopback-only port. A guarded setup script creates a named `goalong_test_*` database and restricted runtime role, refuses existing targets and output files, and writes credentials only to ignored local files. Run explicit migrations before database tests. The readiness probe uses TCP so it waits for PostGIS's final server instead of its temporary initialization socket. This prevents CI from depending on or modifying the persistent development database. Node 26 is used across both jobs to satisfy the repository's package engines and Expo SDK 58.
