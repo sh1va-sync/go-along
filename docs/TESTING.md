@@ -10,7 +10,8 @@ Run from each package directory after `npm ci`:
 | --- | --- | --- |
 | `backend/` | `npm run lint`, `npm run typecheck`, `npm run build` | Static checks and compiled output |
 | `backend/` | `npm run test:jest:unit` | Pure configuration test; no database needed |
-| `backend/` | `npm test`, `npm run test:jest` | Supertest against Nest and a real PostGIS connection |
+| `backend/` | `npm test` | Supertest against Nest and a real PostGIS connection |
+| `backend/` | `npm run test:jest` | Database-free configuration test |
 | `backend/` | `npm run test:migrations` | Foundation migration assertions in a named `goalong_test_*` database |
 | `frontend/` | `npx expo customize tsconfig.json`, `npm run typecheck`, `npm run lint` | Generate ignored typed routes and check strict client code |
 | `frontend/` | `npm test`, `npm run test:ui`, `npm run build:web` | API configuration tests, React Native component feedback tests, and web export |
@@ -23,4 +24,4 @@ The backend integration suites read `backend/.env`. Point it to a disposable tes
 
 To reproduce this path locally, use a fresh isolated PostGIS container and an unused port, set `NODE_ENV=test`, `GOALONG_TEST_DB=goalong_test_<unique>`, `GOALONG_TEST_DB_PORT=<port>`, and `GOALONG_TEST_ADMIN_PASSWORD=<new 64-character hex value>` for `node scripts/setup-test-db.mjs` from `backend/`. Ensure `backend/.env.ci` and `database/.env.ci` do not already exist. Inspect the generated files privately, then load their settings for the backend and migration commands. The script never resets or deletes an existing database. Do not copy generated test settings over existing development `.env` files.
 
-The CI workflow itself needs a GitHub run before its hosted PostGIS path can be claimed verified. Native device tests and full two-user end-to-end flows remain for later tasks, when their product features exist.
+The backend CI job runs migration assertions and real Nest/Supertest HTTP checks with Node's native test runner. NestJS 12's ES modules do not load through this backend's Jest CommonJS runtime, so Jest covers the pure configuration check. Native device tests and full two-user end-to-end flows remain for later tasks, when their product features exist.
