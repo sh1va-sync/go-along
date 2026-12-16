@@ -35,10 +35,12 @@ jobs:
           printf 'POSTGRES_USER=goalong_admin\nPOSTGRES_PASSWORD=%s\n' "$GOALONG_TEST_ADMIN_PASSWORD" > "$RUNNER_TEMP/goalong-postgres.env"
           docker run -d --name goalong-ci-postgis --env-file "$RUNNER_TEMP/goalong-postgres.env" -p 127.0.0.1:5433:5432 postgis/postgis:17-3.5
           for attempt in {1..45}; do
-            if docker exec goalong-ci-postgis pg_isready -U goalong_admin -d postgres >/dev/null 2>&1; then break; fi
+            # The image starts a temporary Unix-socket server during initialization.
+            # Wait for the final TCP listener used by the migration and test clients.
+            if docker exec goalong-ci-postgis pg_isready -h 127.0.0.1 -U goalong_admin -d postgres >/dev/null 2>&1; then break; fi
             sleep 2
           done
-          docker exec goalong-ci-postgis pg_isready -U goalong_admin -d postgres
+          docker exec goalong-ci-postgis pg_isready -h 127.0.0.1 -U goalong_admin -d postgres
           node scripts/setup-test-db.mjs
           cp .env.ci .env
           cp ../database/.env.ci ../database/.env
