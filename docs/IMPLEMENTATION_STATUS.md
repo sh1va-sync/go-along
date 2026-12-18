@@ -1,6 +1,6 @@
 # goAlong implementation status
 
-Updated: 2026-12-16. This is the task ledger described by `codex-agent-guidelines.md` and `docs/CODEX_EXECUTION_PLAN.md`. The database, NestJS backend, migrations, and Expo frontend scaffold exist; product modules remain pending.
+Updated: 2026-12-18. This is the task ledger described by `codex-agent-guidelines.md` and `docs/CODEX_EXECUTION_PLAN.md`. Phase 2 feature tasks, the cumulative P2 gate and P3-T0 have passed their local automated checks. Live provider and platform checks remain open.
 
 | Task | Status | Dependencies | Changed files | Evidence / manual checks | Blockers | Next task |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -13,6 +13,16 @@ Updated: 2026-12-16. This is the task ledger described by `codex-agent-guideline
 | P1-T3: frontend scaffold | PASS | P1-T2 PASS | `frontend/**`, `README.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/IMPLEMENTATION_STATUS.md`; ignored `frontend/.env` | Strict typecheck, lint, 2 tests, Expo SDK 58 dependency check, Doctor 20/20, web and iOS JavaScript exports, Expo Go QR mode; user confirmed screen on physical iPhone through direct tunnel URL | Camera did not recognize terminal QR; phone-to-backend, SecureStore, Android runtime unverified | P1-T4 design system and navigation |
 | P1-T4: design system and navigation | PASS | P1-T3 PASS | `frontend/app/**`, `frontend/src/components/**`, `frontend/src/navigation/**`, `frontend/src/theme/**`, `frontend/tailwind.config.js`, `frontend/package.json`, `frontend/package-lock.json`, `frontend/README.md`, `docs/DESIGN_SYSTEM.md`, `docs/DECISIONS.md`, `docs/IMPLEMENTATION_STATUS.md` | Five Expo Router destinations; web static export, iOS/Android JavaScript exports, lint, strict typecheck, 2 existing tests, Expo dependency check; browser preview unavailable | Physical Android/iOS layouts, keyboard and screen-reader behavior still need manual verification; product APIs remain later tasks | P1-T5 |
 | P1-T5: quality and automation | PASS | P1-T4 PASS | `.github/workflows/quality.yml`, `backend/{package.json,package-lock.json,eslint.config.mjs,jest.config.cjs,scripts/setup-test-db.mjs,test/environment.jest.cjs,README.md}`, `frontend/{package.json,package-lock.json,tsconfig.json,jest.config.js,tests/feedback.jest.tsx,README.md}`, `docs/{TESTING.md,DECISIONS.md,IMPLEMENTATION_STATUS.md}` | GitHub Actions run 49795353205: backend and frontend jobs passed, including isolated PostGIS migration checks, 8 backend HTTP tests, backend Jest, frontend tests and web build | Native device and full product journeys remain for later feature tasks | P1 phase gate, then P2-T0 |
+| P1 phase gate | PASS with manual platform checks open | P1-T0 through P1-T5 PASS | `docs/IMPLEMENTATION_STATUS.md`, `docs/ARCHITECTURE.md`, `docs/LOCAL_DEVELOPMENT.md` | Cumulative local checks and GitHub Actions run 49796171124 passed; migration safety and current readiness contract reviewed below | Android runtime, signed native builds, keyboard and screen-reader review, and phone-to-backend access remain unverified | P2-T0 |
+| P2-T0: identity schema and registration | PASS locally; hosted CI unverified | P1 phase gate PASS | `database/migrations/1797379200000-IdentityRegistration.js`, `backend/{package.json,package-lock.json,src/app.module.ts,src/modules/auth/**,test/health.test.mjs,test/migration.test.mjs,test/registration.test.mjs,README.md}`, `database/README.md`, `docs/{API_REFERENCE.md,DATABASE_DESIGN.md,TESTING.md,DECISIONS.md,IMPLEMENTATION_STATUS.md}`; ignored pre-migration backup | Isolated PostGIS 2/2 migrations, 1 migration test, 13 HTTP tests, lint/typecheck/build/Jest pass; backup and development upgrade applied with 2/2 migrations and zero users | Hosted CI requires a future authorized push; verification delivery, login, native UI remain later tasks | P2-T1 |
+| P2-T1 login and session security | PASS locally | P2-T0 local PASS | Session API, Passport guard, refresh history migration, and Expo session client | 18 backend tests and 1 migration test passed against isolated PostGIS | Browser cookie behavior on HTTPS and device SecureStore need manual checks. Hosted CI pending. | P2-T2 |
+| P2-T2 email verification and recovery | PASS locally | P2-T1 local PASS | Recovery endpoints, token migration, mail adapter and tests | 22 backend tests and both clean and upgrade migration checks passed | Live Resend inbox delivery and hosted CI unverified | P2-T3 |
+| P2-T3 profile APIs and media | PASS locally | P2-T2 local PASS | Profile module, photo storage, migration 5, and profile tests | 25 backend tests and both clean and upgrade migration checks passed | Hosted CI and manual platform checks unverified | P2-T4 |
+| P2-T4 auth and onboarding UI | PASS automated frontend checks | P2-T3 local PASS and user confirmed Postman checks | Onboarding routes, session provider, account gate, and UI tests | Frontend lint, typecheck, 2 Node tests, 5 UI tests, and web/iOS/Android bundle exports passed | Live browser, device, inbox delivery, and hosted CI unverified | P2-T5 |
+| P2-T5 vehicle management | PASS locally | P2-T4 automated PASS | Migration 6, owner REST and private photo routes, Profile → Manage vehicles | Clean and upgrade migrations, 28 backend tests, 7 frontend UI tests, web/iOS/Android exports | Browser/device acceptance, hosted CI and Phase 3 ride lifecycle integration pending | P2-T6 |
+| P2-T6 profile and sessions UI | PASS locally | P2-T5 local PASS | Migration 7, account settings, public profile, session list/revoke, deletion request | 30 backend tests, 12 UI tests, clean/upgrade migrations, web/iOS/Android exports | Live browser/device, accessibility, hosted CI and P7-T8 deletion fulfillment pending | P2 phase gate |
+| P2 phase gate | PASS locally with manual checks open | P2-T0 through P2-T6 local PASS | This ledger | Fresh and repeated migrations, upgrade checks, dev migration status 7/7, 30 backend tests, cross-feature HTTP journey, 12 frontend UI tests, web/iOS/Android exports | Live inbox delivery, HTTPS browser and native session flows, accessibility and hosted CI remain unverified | P3-T0 |
+| P3-T0 Google provider setup | PASS local configuration and adapter tests | P2 phase gate local PASS | Google Maps provider, key config, quotas, setup guide and storage decision | 36 backend tests, 2 backend Jest tests, 4 frontend Node tests, 12 frontend UI tests, native plugin introspection and exports | Four Maps keys absent, live restrictions/billing/API and map runtime unverified; independent geometry source required before publishing | P3-T1 |
 
 ## P0-T0 findings
 
@@ -324,3 +334,275 @@ The repository has its own Git `main` and GitHub origin. The scoped P1-T5 work w
 | GitHub Actions [run 49795353205](https://github.com/sh1va-sync/go-along/actions/runs/49795353205) | Backend completed success; frontend completed success |
 
 The successful hosted backend job used a fresh PostGIS container on runner-local port 5433 and completed the explicit migration, migration assertion, eight Node/Supertest checks, and Jest check. The frontend job completed its configured lint, typecheck, Node tests, UI Jest tests, and web export. No persistent development database or volume was used. Native devices, credentials, and two-user product flows remain unverified because those features and test environments are outside P1-T5. The next task is the P1 phase gate, then P2-T0.
+
+### P1 phase gate (2026-12-16)
+
+P1-T0 through P1-T5 are PASS in the task ledger. The gate follows `docs/CODEX_EXECUTION_PLAN.md` after P1-T5 and reviews the foundation only; P2 feature work has not started. Read `PRODUCT_SPEC.md` sections 3, 4, 21, 22, 24, 25, 28, 29, 30, and 31; root `AGENTS.md`; the task plan, prior evidence, Compose, migration, backend readiness, frontend API/navigation, and test workflow. No nested `AGENTS.md` exists. Applied `.agents/skills/qa-engineer/SKILL.md`, `.agents/skills/devops-engineer/SKILL.md`, `.agents/skills/product-architect/SKILL.md`, `.agents/skills/database-engineer/SKILL.md`, `.agents/skills/expo-developer/SKILL.md`, and `.agents/skills/frontend-designer/SKILL.md`; each was read and none names a required separate reference file. The other discovered skill paths and triggers remain inventoried above. Git status and diff were clean before this documentation change.
+
+| Gate item | Evidence and result |
+| --- | --- |
+| Database infrastructure and migration safety | P1-T0 recorded PostGIS restart and disposable backup restore. P1-T2 recorded an explicit development migration and isolated migration check. The authoritative foundation migration creates PostGIS, five schemas, timestamp trigger, and restricted runtime grants; `synchronize` and automatic migration runs are false. Its `down` refuses destructive rollback. Fresh isolated PostGIS migration assertion passed again in CI. No schema or data change was made by this gate. |
+| Backend and client contract | The backend serves `GET /api/v1/health/ready` with `{status:'ok',database:'up',postgis:'enabled'}`; the frontend calls the same path and validates that shape with Zod. Hosted Node/Supertest checks include readiness success, safe 503, CORS, errors, Swagger, and throttling. Other product APIs remain planned, not claimed as integrated. |
+| Navigation and web | The web export contains Explore content and all five destination paths. The user previously confirmed visible web navigation and scrolling after a hard refresh, and an iPhone opened the Expo Go screen. Native feature behavior remains untested. |
+| Automation | [GitHub Actions run 49796171124](https://github.com/sh1va-sync/go-along/actions/runs/49796171124) completed with backend and frontend jobs successful on the pre-gate commit. |
+
+| Cumulative command, run during this gate | Actual result |
+| --- | --- |
+| `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build`, `npm.cmd run test:jest` in `backend/` | All exit 0; Jest 1 suite and 1 test passed |
+| `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd test`, `npm.cmd run test:ui`, `npm.cmd run build:web` in `frontend/` | All exit 0; Node tests 2/2, UI Jest 2/2, 14 static web routes exported |
+| Inspect `frontend/dist/index.html` for Explore content and five destination paths | All present |
+| `git status --short --untracked-files=all`, `git diff --check` before gate docs | Clean, exit 0; Git emitted a local global-ignore access warning without changing the result |
+
+Local Docker was unavailable to this sandbox, so database integration was not rerun locally; the successful hosted run supplies fresh isolated PostGIS evidence. The P1 gate passes for the foundation and permits P2-T0. Manual checks still open: Android runtime, signed native development builds, iOS/Android phone-to-backend reachability, keyboard focus and screen-reader behavior across responsive widths. These do not establish the future authentication or ride flows. No paid provider or production deployment was used. Next task: P2-T0 identity schema and registration.
+
+### P2-T0 identity schema and registration (2026-12-16)
+
+Prerequisite P1 phase gate is PASS. Read `PRODUCT_SPEC.md` sections 5, 16, 17, 22, and 24, root `AGENTS.md`, the ledger and execution plan, existing migrations, Nest modules, DTO/exception conventions, and API/ER docs. No nested `AGENTS.md` exists. Discovered the 13 repository skill files inventoried above. Applied exact paths `.agents/skills/product-architect/SKILL.md`, `.agents/skills/security-engineer/SKILL.md`, `.agents/skills/database-engineer/SKILL.md`, `.agents/skills/nestjs-developer/SKILL.md`, and `.agents/skills/qa-engineer/SKILL.md`; each was read and names no separate required reference file. Before implementation, Git status showed only the three uncommitted P1 gate documentation files; they were preserved.
+
+The new explicit migration adds UUID users, sessions, verification tokens, and profiles with foreign keys, unique email/token hashes, expiry and length checks, indexes, and UTC timestamps. Automatic synchronization and migration execution remain disabled. Registration accepts validated email, password, and full name; Argon2id hashes the password; one transaction creates user and profile. A database uniqueness constraint resolves simultaneous duplicates. Responses have an explicit allowlist and mark email unverified. No token, login, verification delivery, or frontend signup flow was added in this task.
+
+| Actual command or check | Result |
+| --- | --- |
+| Docker `ps` and read-only `psql` inspection | `goalong-db-1` healthy on loopback port 5433; `carpool_postgres` separate; `goalong_dev` had only Foundation migration and no auth/core tables before P2-T0 |
+| `npm.cmd view argon2 version engines --json` | Version 0.45.3 supports the installed Node; initial sandbox registry call failed, approved rerun succeeded |
+| `npm.cmd install argon2@0.45.3 --save-exact --no-audit --no-fund` | Approved rerun passed; installer reported blocked optional install scripts, but an actual Argon2id hash/verify check passed |
+| Docker `createdb -U goalong_admin goalong_test_p2t0_20261216` | Created a previously absent isolated test database; no existing database reset |
+| `npm.cmd run migrate -- --command up --env-file ../database/.env --database goalong_test_p2t0_20261216` | Applied 2 migrations; 2/2, none pending; rerun applied 0 and stayed 2/2 |
+| `GOALONG_TEST_DB=goalong_test_p2t0_20261216` with `npm.cmd run test:migrations` | 1 passed, 0 failed; schemas, identity tables, runtime grants, UUID/timestamp/check behavior |
+| `GOALONG_TEST_DB=goalong_test_p2t0_20261216` with `npm.cmd test` | First run: 10/11 passed; rollback assertion matcher was too strict and was corrected. Final run before the last test guard: 12 passed, 0 failed, including normalized duplicate, simultaneous duplicate, invalid input, hash verification and rollback |
+| `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run test:jest` | Pass; Jest 1/1 database-free configuration test |
+| Pre-development backup | `pg_dump -Fc` to an ignored `backups/goalong-p2t0-before-20261216.dump` (13,435 bytes); `pg_restore --list` read the archive successfully |
+| `npm.cmd run migrate -- --command status/up --env-file ../database/.env --database goalong_dev` | Before: 1/2 pending identity migration. Applied 1. After: 2/2, none pending. Read-only check: zero users, zero profiles, runtime role has table access |
+
+The development migration was an upgrade from the existing foundation, while the test database exercised a clean two-migration path. The isolated database retains test-only users and was not dropped. Existing `carpool_db`, volumes, and other containers were not altered. The final test guard, documentation, and any subsequent local checks are recorded in the final P2-T0 validation below. Hosted GitHub Actions and native registration UI remain unverified because no commit/push or frontend feature was authorized in this task. Next task: P2-T1 login and session security.
+
+Final P2-T0 validation after adding a guard to both HTTP suites and a registration-specific throttle: `GOALONG_TEST_DB=goalong_test_p2t0_20261216` with `npm.cmd test` passed 13/13, including the 429 rate-limit check; `npm.cmd run test:migrations` passed 1/1; `npm.cmd run lint`, `npm.cmd run typecheck`, and `npm.cmd run test:jest` all passed (Jest 1/1). `npm.cmd test` ran the TypeScript build successfully. A negative run with `GOALONG_TEST_DB=goalong_dev` exited 1 before the registration suite connected, as intended. The pre-existing P1 gate documentation edits remain in the worktree and were not overwritten. No frontend code changed; its P1 CI web/native evidence is unchanged. Hosted P2-T0 CI is unverified until an authorized push runs the workflow.
+
+### P2-T1 login and session security
+
+Read PRODUCT_SPEC.md sections 5, 16, 17, 22, and 24 and the root AGENTS.md. No nested AGENTS.md was found. Reviewed the plan, ledger, current auth code and worktree diff. P2-T0 was already verified locally. Applied the following repo skills. None required a separate reference file.
+
+- .agents/skills/product-architect/SKILL.md
+- .agents/skills/security-engineer/SKILL.md
+- .agents/skills/nestjs-developer/SKILL.md
+- .agents/skills/database-engineer/SKILL.md
+- .agents/skills/expo-developer/SKILL.md
+- .agents/skills/devops-engineer/SKILL.md
+- .agents/skills/qa-engineer/SKILL.md
+
+The session flow uses Passport JWT, five-minute access tokens and 30-day sessions with rotation and replay revocation. See [auth sessions](AUTH_SESSIONS.md). Changes cover the backend auth module, config and dependencies, the explicit refresh history migration, backend tests and the Expo session transport and storage contract.
+
+| Command | Actual result |
+| --- | --- |
+| Docker Desktop startup and createdb for goalong_test_p2t1_20261216 | Isolated database created after the Docker engine became available |
+| npm.cmd run migrate -- --command up --env-file ../database/.env --database goalong_test_p2t1_20261216 | Applied 3 migrations. All 3 present. |
+| Repeat migration on the fresh test target | Applied 0 migrations. All 3 still present. |
+| Migration status, up, and npm.cmd run test:migrations on goalong_test_p2t1_upgrade | Copied the P2-T0 test database. Its copy started at 2/3, applied one migration to reach 3/3, and passed the migration test. |
+| npm.cmd run test:migrations with GOALONG_TEST_DB set to the isolated target | 1 passed |
+| npm.cmd test on the same target | Initial run exposed a test import using the wrong Nest JWT export. Corrected and reran. Build and 18 tests passed. |
+| Backend npm.cmd run lint, npm.cmd run typecheck, npm.cmd run test:jest | Passed. Jest 1 test. |
+| Frontend npm.cmd run lint, npm.cmd run typecheck, npm.cmd test, npm.cmd run test:ui, npm.cmd run build:web | Passed. Web export produced 14 routes. |
+
+The isolated test database remains available. The development database still needs the new migration before sessions can be enabled. Browser cookie and Web Locks behavior on HTTPS and physical device SecureStore behavior remain unverified. Hosted CI has not run for these changes. Next task is P2-T2 email verification and recovery.
+
+### P2-T2 email verification and recovery
+
+Reviewed PRODUCT_SPEC.md sections 5, 16, 17, 22, and 24, root AGENTS.md, the P2-T1 ledger and prior worktree diff. No nested AGENTS.md was found. Applied .agents/skills/product-architect/SKILL.md, .agents/skills/security-engineer/SKILL.md, .agents/skills/nestjs-developer/SKILL.md, .agents/skills/database-engineer/SKILL.md, .agents/skills/devops-engineer/SKILL.md, and .agents/skills/qa-engineer/SKILL.md. No skill required another reference file.
+
+New auth recovery controllers, DTOs, service, and mail adapter implement hashed single-use codes, resend limits and password reset with transactional session revocation. Registration queues initial verification when mail is enabled. The provider adapter and application flow were exercised with test doubles only at the external mail boundary. See AUTH_RECOVERY.md and decision D-017.
+
+| Command | Actual result |
+| --- | --- |
+| Docker createdb for goalong_test_p2t2_20261216 and createdb --template=goalong_test_p2t1_20261216 goalong_test_p2t2_upgrade | Created two isolated databases |
+| npm.cmd run migrate -- --command up --env-file ../database/.env --database goalong_test_p2t2_20261216 | Clean target applied 4 migrations |
+| npm.cmd run migrate with status then up for goalong_test_p2t2_upgrade | Upgrade copy moved from 3/4 to 4/4 |
+| npm.cmd run test:migrations with GOALONG_TEST_DB set to each isolated target | Passed on both targets, 1 test each |
+| npm.cmd test with GOALONG_TEST_DB=goalong_test_p2t2_20261216 and a generated process-only AUTH_JWT_SECRET | Build passed and all 22 tests passed. The initial run without a process key failed in the health and registration suites because the local environment rejected AUTH_JWT_SECRET. |
+| npm.cmd run lint, npm.cmd run typecheck, npm.cmd run test:jest | Passed. Jest 1 test. |
+
+The recovery migration was applied only to isolated test databases. Local development needs migration 4 and a valid signing key for login. A live delivery check needs a verified sender and an authorized Resend API key in the private backend environment. No frontend or native behavior changed. Hosted CI is unverified. Next task is P2-T3 profile APIs and media.
+
+### P2-T3 profile APIs and media
+
+Read PRODUCT_SPEC.md sections 5, 16, 17, 22, and 24, root AGENTS.md, the P2-T2 ledger and execution plan, the existing auth and profile schema, and the worktree diff. No nested AGENTS.md was found. Applied .agents/skills/product-architect/SKILL.md, .agents/skills/security-engineer/SKILL.md, .agents/skills/nestjs-developer/SKILL.md, .agents/skills/database-engineer/SKILL.md, .agents/skills/devops-engineer/SKILL.md, and .agents/skills/qa-engineer/SKILL.md. None required another reference file.
+
+Owner and public DTOs have separate projections. Profile completion, preferences, contacts and upload processing are covered by PROFILE_API.md. Photos use bounded PostgreSQL storage through an adapter. Decision D-018 records defaults, privacy, and storage behavior.
+
+| Command | Actual result |
+| --- | --- |
+| npm.cmd install --save-exact sharp --no-audit --no-fund --fetch-retries=0 | Installed Sharp 0.35.6. Integration tests exercised real decoding and encoding. |
+| Docker createdb for goalong_test_p2t3_20261216 and createdb --template=goalong_test_p2t2_20261216 goalong_test_p2t3_upgrade | Created two isolated databases |
+| npm.cmd run migrate -- --command up --env-file ../database/.env --database goalong_test_p2t3_20261216 | Clean target applied 5 migrations |
+| npm.cmd run migrate with status then up for goalong_test_p2t3_upgrade | Upgrade copy moved from 4/5 to 5/5 |
+| npm.cmd run test:migrations with GOALONG_TEST_DB set to each isolated target | Passed on both targets, 1 test each |
+| npm.cmd run typecheck, npm.cmd run lint, npm.cmd run test:jest | Passed after moving method-only Nest header decorators off the controller classes. Jest 1 test. |
+| npm.cmd test with GOALONG_TEST_DB=goalong_test_p2t3_20261216 and a generated process-only AUTH_JWT_SECRET | Built cleanly and passed 25 tests, including profile completion, visibility, contacts and normalized photo handling. |
+| npm.cmd run build followed by node --test test/profile.test.mjs on the same database | Passed all 3 profile tests after the final 413 response code addition. Final lint and git diff --check passed. |
+
+Migration 5 was applied only to isolated databases. No provider credentials or paid resources are required for this storage adapter. Postman and native UI behavior were not checked manually. Hosted CI is unverified. Next is P2-T4 auth and onboarding UI.
+
+### P2-T4 auth and onboarding UI
+
+Reviewed PRODUCT_SPEC.md sections 5, 16, 17, 21, 22 and 24, root AGENTS.md, the P2-T3 ledger, the existing session and profile contracts, and the worktree diff. Found no nested AGENTS.md. Applied .agents/skills/product-architect/SKILL.md, .agents/skills/expo-developer/SKILL.md, .agents/skills/frontend-designer/SKILL.md, .agents/skills/ui-ux-design/SKILL.md, .agents/skills/security-engineer/SKILL.md and .agents/skills/qa-engineer/SKILL.md. None requires a separate reference. The bundled computer-use skill and its guidance and confirmations were used for the browser preview attempt.
+
+The welcome and six onboarding routes call existing backend contracts. Guest Explore is public. Profile requires a session. My Rides, Publish, and Messages also require verification and profile completion. The shared client coordinates refresh and clears private account state on account changes. There is no database schema change. See [manual checks](AUTH_ONBOARDING.md) and D-019.
+
+| Command | Actual result |
+| --- | --- |
+| npx.cmd expo customize tsconfig.json | Generated Expo route types |
+| npm.cmd run typecheck and npm.cmd run lint in frontend | Passed |
+| npm.cmd test in frontend | 2 passed. Existing Node module-type warning. |
+| npm.cmd run test:ui | Initial new form test did not await async event updates. Reran with awaited interactions. 5 passed across 2 suites. |
+| npm.cmd run build:web | Passed, 25 static routes. Checked welcome and login content and the protected route loading shell in exported HTML. |
+| npx.cmd expo export --platform android --platform ios --output-dir dist/native | Passed. One Hermes bundle per platform. |
+| npm.cmd run web -- --port 8081, then Invoke-WebRequest for /, /login and /messages | All three returned 200. Metro used fallback React Native DevTools after a local cache error. This HTTP check does not execute the client redirect. |
+| Chrome browser preview | Browser access host unavailable. |
+| git diff --check | Passed. |
+
+The browser acceptance flow, manual keyboard and screen reader behavior, physical device SecureStore restoration, and live mail delivery remain unverified. Component tests use API fixtures and no account data. Hosted CI was not run. Next is P2-T5 vehicle management.
+
+### P2-T5 vehicle management
+
+Reviewed PRODUCT_SPEC.md sections 5, 16, 17, 21, 22 and 24, root AGENTS.md, the execution plan, P2-T4 status, and staged and unstaged worktree changes. The nested AGENTS.md under the archived Expo toolchain only governs that backup. The P2-T4 mobile app reached the backend. Live verification email delivery remained open.
+
+Applied the following repository skills. The required product and design references are the spec sections and existing contracts above. No skill requires a separate reference file for this task.
+
+- `.agents/skills/product-architect/SKILL.md`
+- `.agents/skills/database-engineer/SKILL.md`
+- `.agents/skills/nestjs-developer/SKILL.md`
+- `.agents/skills/security-engineer/SKILL.md`
+- `.agents/skills/expo-developer/SKILL.md`
+- `.agents/skills/frontend-designer/SKILL.md`
+- `.agents/skills/ui-ux-design/SKILL.md`
+- `.agents/skills/qa-engineer/SKILL.md`
+
+Migration 6 adds owned vehicles, private normalized photos, and a ride commitment contract. REST and the shared Expo screen provide owner CRUD, automatic and manual default selection, validated capacity, and read-only verification status. Owners can manage vehicles during onboarding. D-020 records ownership and privacy decisions, and [vehicle management contracts](VEHICLES.md) give the API, manual acceptance and Phase 3 handoff.
+
+| Command | Actual result |
+| --- | --- |
+| `npm.cmd run migrate -- --command up --env-file ../database/.env --database goalong_test_p2t5_clean` | Applied 6 migrations to a fresh PostGIS database. |
+| `npm.cmd run migrate -- --command up --env-file ../database/.env --database goalong_test_p2t5_upgrade` | Applied migration 6 on a fresh test database staged at migration 5. A synthetic account and profile survived the upgrade. |
+| Backend `npm.cmd run test:migrations`, with `GOALONG_TEST_DB` set to each target | Passed on both targets, 1 per target. |
+| Backend `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build`, and `npm.cmd run test:jest` | Passed. Jest 1 test. |
+| Backend `npm.cmd test`, with `GOALONG_TEST_DB=goalong_test_p2t5_clean` | 28 passed. New tests cover concurrent defaults, owner isolation, capacity and removal races, and private image handling. |
+| Supertest `GET /api/docs-json` on the isolated test backend | Verified the four vehicle Swagger path groups and bearer security on each operation. |
+| Frontend `npx.cmd expo install expo-image-picker` | Installed the Expo SDK 58 compatible picker. The first attempt hit sandbox network restrictions. |
+| Frontend `npm.cmd run lint`, `npm.cmd run typecheck`, and `npm.cmd test` | Passed. Node tests 2. |
+| Frontend `npm.cmd run test:ui` | First attempt timed out during concurrent builds. A rerun passed all 7 tests across 3 suites. |
+| Frontend `npm.cmd run build:web -- --max-workers 2` | Passed with Expo offline and CI modes. Verified the `/vehicles` HTML, static session gate and client bundle among 27 static routes. |
+| Frontend `npx.cmd expo export --platform ios --platform android --output-dir .expo/p2t5-native --max-workers 2` | The sandbox blocked `hermesc.exe` initially. The approved rerun passed and produced one Hermes bundle per platform. |
+| `git -c safe.directory=C:/Users/shiva/OneDrive/Documents/goAlong diff --check` | Passed, with line-ending notices. |
+
+Files changed for this task:
+
+- Database: `database/migrations/1797379204000-Vehicles.js` and `database/README.md`.
+- Backend: `backend/src/modules/vehicles/vehicle.{controller,dto,module,service}.ts`, `backend/src/app.module.ts`, `backend/src/common/photo-upload.ts`, `backend/src/modules/profiles/profile.controller.ts`, `backend/src/modules/profiles/profile-photo.service.ts`, `backend/package.json`, `backend/test/migration.test.mjs` and `backend/test/vehicle.test.mjs`.
+- Frontend: `frontend/app/(account)/vehicles.tsx`, `frontend/app/(main)/profile.tsx`, `frontend/src/features/vehicles/{photo-picker.ts,vehicle-form.tsx,vehicles-screen.tsx}`, `frontend/src/features/auth/{route-policy.ts,session-provider.tsx}`, `frontend/src/services/api/vehicles.ts`, `frontend/tests/vehicles.jest.tsx`, `frontend/app.json`, `frontend/package.json` and `frontend/package-lock.json`.
+- Docs: `docs/VEHICLES.md`, `docs/API_REFERENCE.md`, `docs/DATABASE_DESIGN.md`, `docs/DECISIONS.md` and this ledger.
+
+The development database was not migrated. Existing local work was preserved. Physical iOS/Android, live web interaction and accessibility checks, hosted CI, and live verification email remain unverified. Phase 3 must connect the commitment table to the actual ride lifecycle and recheck capacity and deletion protection through the publishing API. Next is P2-T6 profile and sessions UI.
+
+### P2-T6 profile and sessions UI (2026-12-18)
+
+Reviewed PRODUCT_SPEC.md sections 5, 16, 17, 20, 21, 22 and 24, root AGENTS.md, the archived Expo toolchain's nested AGENTS.md, P2-T5 evidence and staged/unstaged worktree state. P2-T5 passed locally and existing uncommitted work was preserved. The task reuses the profile, photo, emergency contact and preference APIs; adds session listing and revocation; and records one cancellable account deletion request per user after password confirmation. See D-021 and [account settings contracts and P7-T8 handoff](ACCOUNT_SETTINGS.md).
+
+Repository skills applied:
+
+- `.agents/skills/product-architect/SKILL.md`
+- `.agents/skills/database-engineer/SKILL.md`
+- `.agents/skills/nestjs-developer/SKILL.md`
+- `.agents/skills/security-engineer/SKILL.md`
+- `.agents/skills/expo-developer/SKILL.md`
+- `.agents/skills/frontend-designer/SKILL.md`
+- `.agents/skills/ui-ux-design/SKILL.md`
+- `.agents/skills/qa-engineer/SKILL.md`
+
+Read the required spec and existing contracts; none of these skills required a separate reference file. For the live browser preview availability check, read `C:/Users/shiva/.codex/plugins/cache/openai-bundled/computer-use/26.1212.42035/skills/computer-use/SKILL.md` and its references `docs/guidance.md` and `docs/confirmations.md` relative to the plugin root. The browser access host reported unavailable.
+
+| Command | Actual result |
+| --- | --- |
+| `npm.cmd run migrate -- --command up --env-file ../database/.env --database goalong_test_p2t6_clean` | Applied all 7 migrations in a fresh isolated PostGIS database. |
+| `npm.cmd run migrate -- --command up --env-file ../database/.env --database goalong_test_p2t6_upgrade` | Applied migration 7 over a fresh test database staged at migration 6. Queried the synthetic legacy profile and session and verified the original data and the unknown transport backfill. |
+| Backend `npm.cmd run test:migrations` with GOALONG_TEST_DB set to each isolated target | Passed, 1 test each. |
+| Backend `npm.cmd test` with GOALONG_TEST_DB=goalong_test_p2t6_clean | 30 passed, including owner-only session listing, revocation of both access and refresh credentials, password-confirmed deletion request idempotency and cancellation. |
+| Backend `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build`, `npm.cmd run test:jest` | Passed, Jest 1 test. |
+| `node --test test/profile.test.mjs` on the clean isolated target | 3 passed after expanding the display-name fallback and privacy assertions. |
+| Supertest `GET /api/docs-json` on the isolated backend | Verified bearer security on the new session and deletion request operations. |
+| Frontend `npx.cmd expo customize tsconfig.json` | Regenerated route types after the initial typecheck reported stale routes. The tracked strict tsconfig remained intact. |
+| Frontend `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd test` | Passed, 2 Node tests. |
+| Frontend `npm.cmd run test:ui` | Initial 11 tests passed with a Jest query-cache timer warning. Set test cache GC to zero and added public-profile privacy coverage. Final run passed all 12 tests across 4 suites and exited normally. |
+| Frontend `npm.cmd run build:web -- --max-workers 2` | Passed in Expo offline and CI modes with 31 static routes. Checked settings and public-profile HTML shells and settings client bundle. |
+| Frontend `npx.cmd expo export --platform ios --platform android --output-dir .expo/p2t6-native --max-workers 2` | Passed, Hermes bundle for each platform. Verified export metadata. |
+| Computer Use browser inventory | Browser access host unavailable. Live layout, interaction and assistive technology checks remain open. |
+| `git -c safe.directory=C:/Users/shiva/OneDrive/Documents/goAlong diff --check` | Passed with line-ending notices. |
+
+Files changed for this task:
+
+- Database: `database/migrations/1797379205000-AccountSettings.js`, `database/README.md`.
+- Backend: `backend/src/modules/auth/session.{controller,dto,service}.ts`, `backend/src/modules/profiles/deletion.{controller,dto,service}.ts`, `backend/src/modules/profiles/profile.{dto,module,service}.ts`, `backend/package.json`, `backend/test/{account-settings,profile,migration}.test.mjs`.
+- Frontend: `frontend/app/(account)/{settings,public-profile}.tsx`, `frontend/app/(main)/profile.tsx`, `frontend/src/features/settings/{settings-ui,personal-settings,preference-settings,contact-settings,session-settings,deletion-settings,public-profile}.tsx`, `frontend/src/features/auth/{session-provider.tsx,route-policy.ts}`, `frontend/src/services/api/{account,request,onboarding,vehicles}.ts`, `frontend/src/services/storage/photo-picker.ts` (moved from the vehicle feature and reused), `frontend/src/features/vehicles/vehicles-screen.tsx`, `frontend/tests/settings.jest.tsx`.
+- Docs: `docs/{ACCOUNT_SETTINGS,AUTH_SESSIONS,PROFILE_API,API_REFERENCE,DATABASE_DESIGN,DECISIONS,CODEX_EXECUTION_PLAN,IMPLEMENTATION_STATUS}.md`.
+
+Migration 7 was applied only to the two named isolated databases. The pending deletion request preserves account usability and data until P7-T8 implements fulfillment and retention. P7-T0 owns reputation, P7-T1 saved locations, and the notification phase owns delivery. Physical device operation, live browser and accessibility checks, hosted CI, and live email verification remain unverified. Manual acceptance is recorded in ACCOUNT_SETTINGS.md. Next is the P2 phase gate.
+
+### P2 phase gate (2026-12-18)
+
+Re-reviewed the P2-T0 through P2-T6 acceptance criteria, PRODUCT_SPEC.md sections 5, 16, 17, 22, 24, 30 and 31, root AGENTS.md, current migration history, auth/profile/vehicle contracts, CI workflow and worktree diff. The following skills guided this gate: `.agents/skills/qa-engineer/SKILL.md`, `.agents/skills/product-architect/SKILL.md`, `.agents/skills/security-engineer/SKILL.md`, `.agents/skills/database-engineer/SKILL.md`, `.agents/skills/devops-engineer/SKILL.md`, `.agents/skills/nestjs-developer/SKILL.md` and `.agents/skills/expo-developer/SKILL.md`.
+
+| Command or check | Actual result |
+| --- | --- |
+| `npm.cmd run migrate -- --command up --env-file ../database/.env --database goalong_test_p2_gate_20261218` | Created a fresh isolated test database in the existing PostGIS cluster. Applied 7 migrations. A repeat of the same command applied 0. |
+| `npm.cmd run migrate -- --command status --env-file ../database/.env --database goalong_dev` | Read-only status showed 7/7 applied and no pending migrations. |
+| Same status command on `goalong_test_p2t6_upgrade` | 7/7 applied. |
+| Backend `npm.cmd run test:migrations` with GOALONG_TEST_DB set to the fresh gate target and existing upgrade target | Both passed, 1 test per database. The earlier upgrade preservation evidence remains in the P2-T6 record. |
+| Backend `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd test`, `npm.cmd run test:jest` on the fresh gate target | Passed, including build, 30 Node/Supertest tests and 1 Jest test. |
+| Cross-feature Supertest journey on the fresh gate target | Passed registration, verification through a test-only mail adapter, login, profile completion, default vehicle creation, public profile privacy, selective session revocation, deletion request/cancellation, recovery, session revocation and vehicle persistence after password reset. |
+| Frontend `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd test`, `npm.cmd run test:ui` | Passed, 2 Node tests and 12 UI tests. |
+| Frontend `npm.cmd run build:web -- --max-workers 2` | Passed in Expo offline and CI modes, with 31 static routes. Confirmed the 11 welcome/P2 HTML routes and session shells for settings and vehicles. |
+| Frontend `npx.cmd expo export --platform ios --platform android --output-dir .expo/p2-gate-native --max-workers 2` | Passed, one Hermes bundle per platform. |
+| Private environment and Git checks | JWT key shape and mail key presence checked without printing values. Resend test sender and development mode observed. No tracked private environment files. Git staged and unstaged diff checks passed with line-ending notices. |
+
+All seven P2 feature tasks have local PASS evidence. The new cross-feature test exercised the existing real PostgreSQL/PostGIS persistence and HTTP contracts with a synthetic mail adapter. The provider's live delivery remains unverified, including the previously reported inbox failure. The configured sender still uses the Resend test domain. Native SecureStore restoration and clearing, signed native runtime, HTTPS web cookie persistence and cross-tab behavior, keyboard and screen-reader operation, and hosted CI remain manual/remote checks. The previous browser preview attempt reported an unavailable browser access host. The user's iPhone previously reached backend readiness.
+
+The P3 ride integration must require a verified, profile-complete driver with an owned eligible vehicle, enforce capacity and protect upcoming/active commitments in the publishing transaction. P7 retains the reputation, saved locations, verification and deletion fulfillment handoffs documented in the phase tasks. Independent P3-T0 provider setup may proceed after this local gate. Only this ledger changed for the gate; the existing worktree and development data were preserved.
+
+### P3-T0 Google provider setup (2026-12-18)
+
+Reviewed PRODUCT_SPEC.md sections 6–11, 17, 19 and 24, root AGENTS.md, the archived toolchain's nested AGENTS.md, P2 gate evidence and current worktree. P2 passed locally with manual checks open. The four named Maps credential entries were checked privately, and none was configured.
+
+Repository skills applied:
+
+- `.agents/skills/product-architect/SKILL.md`
+- `.agents/skills/google-maps-engineer/SKILL.md`
+- `.agents/skills/geospatial-engineer/SKILL.md`
+- `.agents/skills/database-engineer/SKILL.md` (durable provenance decision)
+- `.agents/skills/nestjs-developer/SKILL.md`
+- `.agents/skills/security-engineer/SKILL.md`
+- `.agents/skills/expo-developer/SKILL.md`
+- `.agents/skills/devops-engineer/SKILL.md`
+- `.agents/skills/qa-engineer/SKILL.md`
+
+Read the required implementation/spec references. The repository skills have no additional reference files. Current official Google Maps security, Places New, Routes v2, Geocoding v4, terms, quota and attribution material, Expo map plugin documentation and OSRM/OSM license documentation are linked in [GOOGLE_MAPS_SETUP.md](GOOGLE_MAPS_SETUP.md).
+
+Implemented typed Places New autocomplete and details, Geocoding v4 forward/reverse and Compute Routes v2 behind an internal Nest provider. The config validates optional server credentials and limits; the adapter sends minimal field masks over HTTPS with a private key header, bounds requests and errors, and keeps the Google data tagged as transient. Native Expo key plugin configuration uses the SDK-compatible map library and the browser has an independent key entry. D-022 sets the durable route strategy. Google previews cannot be repurposed for matching persistence. P3-T3/P3-T4 must implement and validate the independent OSRM/OSM route source and its licensing, attribution and provenance before persistent publishing.
+
+| Command or check | Actual result |
+| --- | --- |
+| Frontend `npx.cmd expo install react-native-maps` | Installed 1.29.11, matching Expo SDK 58's bundled recommendation. npm reported 22 moderate audit findings and an existing parcel watcher lifecycle-script warning. |
+| Backend `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd test` with GOALONG_TEST_DB=goalong_test_p2_gate_20261218, `npm.cmd run test:jest` | Passed. Build, 36 Node tests (6 new adapter tests) and 2 Jest tests passed. The Maps tests use synthetic responses with a local transport and never call Google. |
+| Nest application check against the same isolated database with a synthetic Maps key in NODE_ENV=test | The injected provider refused external access with NOT_CONFIGURED. |
+| Frontend `npm.cmd run lint`, `npx.cmd eslint app.config.ts`, `npm.cmd run typecheck`, `npm.cmd test`, `npm.cmd run test:ui` | Passed after adapting the dynamic config to Expo's partial ConfigContext type. 4 Node tests and 12 UI tests passed. |
+| Frontend `npx.cmd expo config --type introspect --json` with synthetic keys and EXPO_NO_DOTENV=1 | Passed; verified Android manifest key metadata, iOS Info.plist GMSApiKey and absence of the server key in Expo config. No credential values printed. |
+| Frontend `npx.cmd expo install --check` with EXPO_OFFLINE=1 | Reported dependencies up to date, with the CLI warning about offline validation. Installed and bundled recommendation both confirmed 1.29.11. |
+| Frontend `npm.cmd run build:web -- --max-workers 2` in offline/CI modes | Passed with 31 routes. |
+| Frontend `npx.cmd expo export --platform ios --platform android --output-dir .expo/p3t0-native --max-workers 2` | Passed, one Hermes bundle per platform. Native map runtime belongs to P3-T1 and requires a configured signed binary. |
+| Backend `npm run maps:smoke` | Live smoke deliberately left unverified because the server key is absent. The documented command is manually invoked after restricted credentials and acceptable quota are configured. |
+| `git -c safe.directory=C:/Users/shiva/OneDrive/Documents/goAlong diff --check` | Passed with line-ending notices. |
+
+Files changed for this task:
+
+- Backend: `backend/.env.example`, `backend/package.json`, `backend/src/config/environment.ts`, `backend/src/app.module.ts`, `backend/src/modules/maps/{maps.module,google-maps.contracts,google-maps.responses,google-maps.provider}.ts`, `backend/scripts/maps-smoke.mjs`, `backend/test/google-maps.test.mjs`, `backend/test/environment.jest.cjs`.
+- Frontend: `frontend/.env.example`, `frontend/app.config.ts`, `frontend/package.json`, `frontend/package-lock.json`, `frontend/src/services/maps/config.ts`, `frontend/tests/maps-config.test.mjs`.
+- Docs: `docs/{GOOGLE_MAPS_SETUP,ARCHITECTURE,DATABASE_DESIGN,DECISIONS,CODEX_EXECUTION_PLAN,IMPLEMENTATION_STATUS}.md`.
+
+No new database migration is required for the provider setup. The existing isolated P2 gate database was used for regression tests. Live provider credentials, the Cloud restrictions and quotas, billing account terms, signed Android/iOS and browser map rendering remain unverified. No paid service was provisioned. The earlier P2 manual checks remain open. Next is P3-T1, cross-platform map component.

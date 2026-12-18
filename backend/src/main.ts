@@ -36,6 +36,7 @@ export async function createApp(): Promise<INestApplication> {
       .setTitle('goAlong API')
       .setDescription('goAlong backend contracts')
       .setVersion('1.0')
+      .addBearerAuth()
       .build());
     SwaggerModule.setup('api/docs', app, document);
   }

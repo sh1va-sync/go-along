@@ -3,6 +3,7 @@ import { Link, Slot, usePathname } from 'expo-router';
 import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { destinations } from '@/src/navigation/destinations';
+import { AccountGate } from '@/src/features/auth/account-gate';
 import { colors, radius, spacing, typography } from '@/src/theme/tokens';
 
 const desktopBreakpoint = 900;
@@ -15,6 +16,9 @@ export default function MainLayout() {
   const sideNav = !web && width >= desktopBreakpoint;
   const wideWeb = web && width >= desktopBreakpoint;
   const expandedNav = sideNav || wideWeb;
+  const page = pathname === '/' || pathname === '/explore'
+    ? <Slot />
+    : <AccountGate path={pathname}><Slot /></AccountGate>;
 
   const navigation = (
     <View accessibilityLabel="Primary navigation" style={{ flexDirection: sideNav ? 'column' : 'row', gap: expandedNav ? spacing.xs : 0, paddingHorizontal: expandedNav ? spacing.md : spacing.xs, paddingVertical: expandedNav ? spacing.md : spacing.xs }}>
@@ -60,7 +64,7 @@ export default function MainLayout() {
           <Text accessibilityRole="header" style={{ ...typography.heading, color: colors.primary, paddingHorizontal: spacing.lg, paddingVertical: spacing.md }}>goAlong</Text>
           {navigation}
         </View>
-        <View style={{ flex: 1, minHeight: 0 }}><Slot /></View>
+        <View style={{ flex: 1, minHeight: 0 }}>{page}</View>
       </View>
     );
   }
@@ -74,7 +78,7 @@ export default function MainLayout() {
             {navigation}
           </View>
         ) : null}
-        <View style={{ flex: 1 }}><Slot /></View>
+        <View style={{ flex: 1 }}>{page}</View>
         {!sideNav ? <View style={{ borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface, paddingBottom: insets.bottom }}>{navigation}</View> : null}
       </View>
     </SafeAreaView>

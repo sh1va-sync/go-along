@@ -4,6 +4,12 @@ import supertest from 'supertest';
 import typeorm from 'typeorm';
 import environment from '../dist/config/environment.js';
 
+const database = process.env.GOALONG_TEST_DB;
+if (!/^goalong_test_[a-z0-9_]+$/.test(database ?? '')) {
+  throw new Error('HTTP integration tests require an isolated goalong_test_ database');
+}
+process.env.DB_NAME = database;
+
 const { DataSource } = typeorm;
 const { validateEnvironment } = environment;
 

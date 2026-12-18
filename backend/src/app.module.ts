@@ -6,7 +6,12 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import type { Environment } from './config/environment';
 import { validateEnvironment } from './config/environment';
 import { dataSourceOptions } from './database/data-source';
+import { RegistrationModule } from './modules/auth/registration.module';
+import { SessionModule } from './modules/auth/session.module';
 import { HealthModule } from './modules/health/health.module';
+import { ProfileModule } from './modules/profiles/profile.module';
+import { VehicleModule } from './modules/vehicles/vehicle.module';
+import { MapsModule } from './modules/maps/maps.module';
 
 function getEnvironment(config: ConfigService<Environment, true>): Environment {
   return {
@@ -49,6 +54,11 @@ function getEnvironment(config: ConfigService<Environment, true>): Environment {
       }],
     }),
     HealthModule,
+    RegistrationModule,
+    SessionModule,
+    ProfileModule,
+    VehicleModule,
+    MapsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

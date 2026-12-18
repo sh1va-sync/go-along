@@ -1,6 +1,6 @@
 # Architecture baseline (P0-T2)
 
-Status: design draft with P1-T0 database infrastructure, P1-T1 backend, P1-T2 migrations, and P1-T3 frontend scaffold implemented, 2026-12-15. Feature modules and client flows remain planned. `PRODUCT_SPEC.md` and root `AGENTS.md` remain authoritative. The existing `carpooling_app` database is separate and must be preserved.
+Status: P1 foundation and P2 authentication, profiles and vehicles passed their local phase gates. P3-T0 provider configuration and adapters are implemented, with live credentials and platform checks pending. `PRODUCT_SPEC.md` and root `AGENTS.md` remain authoritative. The existing `carpooling_app` database is separate and must be preserved.
 
 ## System and ownership
 
@@ -9,7 +9,7 @@ flowchart LR
   A[Expo React Native app: Android, iOS, web] -->|REST /api/v1| B[NestJS modular monolith]
   A <-->|authenticated Socket.IO| B
   B -->|TypeORM and parameterized spatial SQL| C[(goAlong PostgreSQL / PostGIS)]
-  B -->|server credentials| G[Google Places / Routes]
+  B -->|server credentials| G[Google Places / Routes / Geocoding previews]
   A -->|restricted platform keys| M[Google Maps platform adapters]
   B -->|delivery adapters| N[Email and Expo push providers]
 ```
@@ -23,7 +23,7 @@ The database owns sessions, rides, bookings, conversation history, notifications
 | Auth | Credentials, email verification/reset, sessions and token rotation | `auth.users`, `auth.sessions`, verification tokens; email delivery adapter |
 | Users and profiles | Public profile projection, self profile, privacy settings | Auth identity; never returns private contact fields in public DTOs |
 | Vehicles | Driver-owned vehicles and verification status | Users; ride publishing requires an eligible vehicle |
-| Locations and maps | Place selection, geocoding and route provider adapters | Restricted Google credentials; provider storage rules remain a gate |
+| Locations and maps | Place selection, geocoding and route provider adapters | Restricted Google credentials and transient previews. Independent persistent geometry source required before ride publishing. |
 | Rides | Draft/publish/edit/start/complete/cancel lifecycle, stops, route selection | Vehicles, locations, bookings; a full ride stays `PUBLISHED` until lifecycle changes |
 | Discovery | Public ride list and PostGIS route matching | Rides and spatial data; bounded queries; road accessibility is a separate check |
 | Bookings | Requests, approval, cancellation, seat inventory, pickup/drop-off | Rides; row locks and constraints; state commits before events |
@@ -53,9 +53,9 @@ Public ride DTOs exclude passenger identities, private contact details, precise 
 
 | Dependency | Needed for | Current gate |
 | --- | --- | --- |
-| Isolated goAlong PostgreSQL/PostGIS | Migrations, spatial and booking integration tests | Local PostGIS service is running; application migrations and an isolated integration test database are still pending. Preserve the unrelated `carpool_postgres` container and volume. |
+| Isolated goAlong PostgreSQL/PostGIS | Migrations, spatial and booking integration tests | The foundation migration was applied to the goAlong development database in P1-T2 and verified again in a fresh CI PostGIS database in P1-T5. Feature tables and their spatial/booking tests remain future work. Preserve the unrelated `carpool_postgres` container and volume. |
 | Google Maps Android/iOS/web and server credentials | Map display, Places, Routes, geocoding | Billing, enabled APIs, distinct restricted keys, quotas and attribution must be configured and verified; no live integration claimed |
-| Compliant route geometry source/storage | Persistent directed route matching | Verify current provider terms before deciding storage and retention; do not assume unrestricted Google route storage |
+| Compliant route geometry source/storage | Persistent directed route matching | D-022 selects independent OSRM/OSM routing as the P3-T3 candidate. See [provider and storage setup](GOOGLE_MAPS_SETUP.md). |
 | Email delivery provider | Verification and password reset | Select/configure genuine provider; never mark a delivery as successful through a mock |
 | Media storage | Profile and vehicle images | Select provider, access control, validation, retention and costs before implementation |
 | Expo push credentials and devices | Native notification delivery | Configure and test per platform; browser push is a separate optional path |
@@ -69,8 +69,7 @@ P1-T0 establishes isolated database infrastructure, then backend, migrations, fr
 
 ## Unresolved before implementation
 
-1. Choose a route geometry source and retention policy compatible with current provider terms while meeting PostGIS matching needs.
+1. Implement and verify the independently licensed route source and attribution described in D-022 before persistent publishing.
 2. Choose email, media, and native push providers and obtain restricted credentials without storing secrets in source.
 3. Confirm driver verification criteria, booking expiry duration, ride edit restrictions, location history retention, and emergency trip-sharing policy before implementing those flows.
-4. P1-T0 established a loopback-only development host port (5433) and a separate volume. Define a least-privilege backend runtime role before connecting application code; do not reuse the other project's database or volume.
-5. Resolve exact API error codes, pagination shape, idempotency retention, and detailed status transitions in the owning implementation tasks; drafts below provide the baseline.
+4. Resolve exact API error codes, pagination shape, idempotency retention, and detailed status transitions in the owning implementation tasks; drafts below provide the baseline. The P1 runtime role and isolated database are already in place; do not reuse the other project's database or volume.

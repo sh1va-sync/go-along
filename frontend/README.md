@@ -4,6 +4,8 @@ P1-T3 provides one Expo Router app for Android, iOS, and web. P1-T4 adds the fiv
 
 ## Setup
 
+The root URL opens the welcome screen for guests. For the sign-in, recovery and profile completion flows, follow [onboarding setup and checks](../docs/AUTH_ONBOARDING.md).
+
 1. Run `npm ci` in `frontend/` with Node.js 22.13+ (Node 26.13 was used here).
 2. Copy `.env.example` to `.env` and set only the public API base URL for your platform. `EXPO_PUBLIC_` values are bundled into the app and must never contain secrets.
 3. Start the backend as described in `../backend/README.md`. Its default host binding is `127.0.0.1:3000`; browser development at `http://localhost:8081` is allowed by the backend example CORS setting.

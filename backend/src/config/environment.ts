@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
 const port = z.coerce.number().int().min(1).max(65535);
+const mapsQuota = z.preprocess(
+  (value) => value === '' ? undefined : value,
+  z.coerce.number().int().min(1).max(1000).optional(),
+);
 
 const originList = z.string().min(1).transform((value, context) => {
   const origins = value.split(',').map((origin) => origin.trim());
@@ -26,6 +30,26 @@ export const environmentSchema = z.object({
   DB_NAME: z.string().min(1),
   DB_USER: z.string().min(1),
   DB_PASSWORD: z.string().min(16),
+  AUTH_JWT_SECRET: z.preprocess(
+    (value) => value === '' ? undefined : value,
+    z.string().regex(/^[0-9a-f]{64}$/).optional(),
+  ),
+  RESEND_API_KEY: z.preprocess(
+    (value) => value === '' ? undefined : value,
+    z.string().regex(/^re_[A-Za-z0-9_-]+$/).optional(),
+  ),
+  AUTH_MAIL_FROM: z.preprocess(
+    (value) => value === '' ? undefined : value,
+    z.email().optional(),
+  ),
+  GOOGLE_MAPS_SERVER_API_KEY: z.preprocess(
+    (value) => value === '' ? undefined : value,
+    z.string().regex(/^AIza[A-Za-z0-9_-]{35}$/).optional(),
+  ),
+  GOOGLE_MAPS_AUTOCOMPLETE_RPM: mapsQuota,
+  GOOGLE_MAPS_DETAILS_RPM: mapsQuota,
+  GOOGLE_MAPS_ROUTES_RPM: mapsQuota,
+  GOOGLE_MAPS_GEOCODING_RPM: mapsQuota,
   CORS_ORIGINS: originList,
   SWAGGER_ENABLED: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
   THROTTLE_LIMIT: z.coerce.number().int().min(1).max(10000).default(60),

@@ -371,6 +371,8 @@ Read PRODUCT_SPEC.md (especially sections 6,7,8,9,10,11,17,19,24), root/nested A
 
 **Objective:** Implement route alternatives, ordered waypoints, distance/duration and polyline decoding; handle provider limitations for alternatives with stops; enforce compliant geometry provenance.
 
+Implement the independent durable route source from [D-022 and Google Maps setup](GOOGLE_MAPS_SETUP.md) before P3-T4. Google previews remain transient and ineligible for matching geometry persistence.
+
 **Codex prompt (copy this block):**
 
 ```text
@@ -946,6 +948,8 @@ Read PRODUCT_SPEC.md (especially sections 16,19,20,24,28), root/nested AGENTS.md
 **Prerequisite:** P7-T7.
 
 **Objective:** Finalize deletion/anonymization and retention policy across bookings, messages, reviews, sessions and location history; implement user controls and cleanup.
+
+P2-T6 persists password-confirmed, cancellable deletion requests. Review the existing [account settings and deletion handoff](ACCOUNT_SETTINGS.md) before adding fulfillment and retention behavior.
 
 **Codex prompt (copy this block):**
 

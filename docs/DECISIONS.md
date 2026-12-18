@@ -89,3 +89,55 @@ Web correction: remove the HTML scroll reset that locked `body` scrolling, and p
 Date: 2026-12-16. Status: implemented and verified for P1-T5 in GitHub Actions run 49795353205.
 
 Keep the existing Node and Supertest coverage, add Jest 30 for a database-free backend configuration check and frontend React Native component tests, and run both test styles in CI. NestJS 12's ES modules fail when the compiled CommonJS backend is loaded through Jest's CommonJS runtime, while the Node test runner successfully exercises the real Nest HTTP boundary. The workflow creates a fresh PostGIS 17 container with a generated password on a loopback-only port. A guarded setup script creates a named `goalong_test_*` database and restricted runtime role, refuses existing targets and output files, and writes credentials only to ignored local files. Run explicit migrations before database tests. The readiness probe uses TCP so it waits for PostGIS's final server instead of its temporary initialization socket. This prevents CI from depending on or modifying the persistent development database. Node 26 is used across both jobs to satisfy the repository's package engines and Expo SDK 58.
+
+## D-015 — Minimal identity and registration boundary
+
+Date: 2026-12-16. Status: implemented for P2-T0; hosted CI for this uncommitted change has not run.
+
+Create `auth.users`, `auth.sessions`, `auth.verification_tokens`, and `core.user_profiles` in a forward-only TypeORM migration. Normalize registration emails by trimming and lowercasing visible ASCII; enforce canonical form and uniqueness in PostgreSQL so concurrent requests cannot create duplicate accounts. Require a full name and 12–128 character password, hash with Argon2id, and insert user plus profile in one transaction. Return only ID, normalized email, name, creation time, and `emailVerified: false`. No session, login, verification token, or provider delivery occurs at registration; those operations belong to P2-T1/P2-T2. Token tables store hashes and expiry metadata for those tasks but their lifecycle is not claimed implemented. User deletion cascades to dependent identity/profile rows; account deletion policy will be reviewed before exposing a deletion command. Password hashes never appear in response DTOs or request logs. A route-specific throttle limits registration to 10 attempts per minute per client under the current single-instance throttler; revisit distributed abuse controls before multi-instance deployment.
+
+## D-016 — Session rotation and platform transport
+
+Use a five-minute HS256 access JWT and a 30-day absolute session lifetime. Each refresh locks its session row and stores the consumed SHA-256 hash before replacing the active hash. A confirmed replay commits revocation before returning 401. An unknown token does not revoke a session. Keep consumed hashes with their parent session for its lifetime. Future expired session cleanup can delete both together. Passport verifies JWTs and checks live session and account state for immediate revocation.
+
+Native uses SecureStore for the refresh credential. Web uses an HttpOnly Secure SameSite=Strict cookie plus an exact allowed Origin and a custom header on session requests. The web client requires Web Locks to serialize rotation across same-origin tabs. Same-site HTTPS deployment is the supported web arrangement. See [session setup and contracts](AUTH_SESSIONS.md).
+
+## D-017 — Verification and recovery delivery
+
+Issue random 256-bit codes, persist SHA-256 hashes, and enforce one active code per purpose and account. Lock the account when issuing or consuming a code. Keep code consumption, password replacement, and session revocation in one transaction. Verification codes expire after 24 hours and reset codes after 30 minutes. Rate limits apply per address and purpose and per requester.
+
+Queue mail asynchronously behind a dedicated Resend adapter. Unknown and ineligible addresses get the same acceptance response without waiting for lookup or delivery. The bounded in-process queue trades durability across restart for a small operational footprint and keeps raw codes out of the database. Delivery failure is recorded without provider payloads or sensitive data. Users can resend after cooldown. See [setup and manual checks](AUTH_RECOVERY.md).
+
+## D-018 — Profile visibility and photo storage
+
+Use separate owner and public profile projections. Default the profile to visible with a first-name fallback unless the owner chooses a display name. Hide both the public profile and JPEG when the owner disables public visibility. Keep phone, email, home city, language, preferences and emergency contacts in owner responses. Completion checks full name, phone, home city and language independently of email verification.
+
+Use a storage interface backed by one PostgreSQL JPEG row per profile. The 512 KiB storage bound and a single upsert keep replacement atomic without a filesystem or cloud service. Validate upload size, signature, format and pixel count, and decode and re-encode to remove metadata. Public and private reads use no-store and enforce current visibility at each request.
+
+## D-019 — Onboarding routes and session ownership
+
+Welcome and Explore are public. Profile requires a session and provides account completion and sign-out during onboarding. My Rides, Publish and Messages additionally require email verification and profile completion from the owner API. Registration sends the user to email verification. Recovery codes are entered in forms and stay out of URLs.
+
+Access tokens stay in memory. The existing native SecureStore and web cookie transports own refresh credentials. Use a shared session provider for restore, refresh and authenticated requests. Clear private query state at account changes. Use credential-free browser messages to clear other tabs after login, logout or reset, and retain the existing Web Locks coordination for rotation. See [onboarding setup and checks](AUTH_ONBOARDING.md).
+
+## D-020 — Vehicle ownership and ride commitments
+
+Manage vehicles from the private Profile area during onboarding. Keep plate numbers and photos owner-only. Store one normalized JPEG in PostgreSQL and reuse the profile-photo validator. Restrict capacity to 1–8 passenger seats, excluding the driver. Normalize plate formatting and prevent duplicates within the owner's active list. Serialize default changes on the owner profile row. Select the first vehicle by default and promote the oldest remaining one when its default is removed.
+
+Track verification on the server with an initial unverified state. Reset it after edits to the registration number, manufacturer, model, manufacturing year or type. A later trust workflow owns status transitions. Keep removed vehicle rows for ride history and clear their photo. P2-T6 account deletion policy must account for the vehicle ownership foreign key.
+
+Use a transactional ride commitment contract to enforce capacity, vehicle ownership and removal protection. The ride module must link, maintain and test these rows when P3 adds real ride publishing. See [vehicle management contract](VEHICLES.md).
+
+## D-021 — Profile settings, sessions and account deletion intent
+
+Use existing owner profile and preference contracts for settings. Return the nullable custom display name only to the owner, and use the resolved display name on public profiles. Public profile reads and photos enforce the owner's visibility preference. Defer the review projection and saved locations to their dedicated tasks, and persist optional email/push preferences for later delivery.
+
+List active sessions by owner with a current-session indicator, timestamps and a coarse web/native login transport. Existing sessions use unknown transport. Allow an authenticated owner to revoke other sessions by ID and use the existing logout and logout-all flows to clear the current session's credentials.
+
+Require password confirmation to persist one deletion request per account, with a pending or cancelled state and retry-safe timestamps. A pending request remains reviewable and cancellable with the account active. P7-T8 owns final retention, active ride handling, execution, anonymization, safety evidence and terminal status. See [account settings contracts and handoff](ACCOUNT_SETTINGS.md).
+
+## D-022 — Google provider previews and independent durable routing
+
+Separate Android, iOS, web presentation credentials from a private server key. Route all Places New, Routes and Geocoding v4 requests through the internal Nest provider. Use field masks, bounded attempts, safe errors, attribution and user-initiated calls.
+
+Google provider results are transient previews. The shared PostGIS matching geometry must come from an independently licensed source that uses independently sourced anchors. OSRM with OpenStreetMap is the selected implementation candidate for P3-T3, subject to fulfilling its data license and verifying a compatible display arrangement. Store source and dataset version with persistent geometry in P3-T4 and reject Google preview-derived geometry. See [Google Maps setup and route storage decision](GOOGLE_MAPS_SETUP.md).

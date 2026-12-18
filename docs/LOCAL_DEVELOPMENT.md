@@ -26,7 +26,7 @@ The `--pull never` example uses an image already present locally. Omit it when a
 | Application or `psql` on this Windows host | `127.0.0.1` | `${GOALONG_DB_PORT}` (default 5433) | `${GOALONG_DB_NAME}` | `${GOALONG_DB_USER}` |
 | Future backend container on the same Compose network | `db` | `5432` | `${GOALONG_DB_NAME}` | `${GOALONG_DB_USER}` |
 
-The password comes from the private `database/.env`, not source or a client bundle. Port 5432 is already used by another project's PostgreSQL container. This development binding is loopback-only. A future backend should use a separate least-privilege runtime role instead of the initial database owner; P1-T1/P1-T2 must define and migrate that role safely.
+The password comes from the private `database/.env`, not source or a client bundle. Port 5432 is already used by another project's PostgreSQL container. This development binding is loopback-only. The backend uses the separate least-privilege `goalong_runtime` role configured in P1-T1; P1-T2 grants it schema usage and default table DML privileges without migration authority. See [backend setup](../backend/README.md).
 
 Readiness and PostGIS checks, run from the project root:
 

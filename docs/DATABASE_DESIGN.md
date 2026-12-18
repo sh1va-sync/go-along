@@ -1,6 +1,6 @@
 # Database design draft (P0-T2)
 
-This is the future ER model, not a claim that feature tables exist. P1-T2's first migration under `database/migrations` establishes `auth`, `core`, `mobility`, `communication`, and `safety` schemas; PostGIS; and `core.touch_updated_at()`. Feature tables and relationships in the diagram remain proposed. TypeORM synchronization and automatic migration runs are disabled. The separate `carpool_db` is not a migration target.
+This ER model is partly implemented. P1-T2's first migration under `database/migrations` establishes `auth`, `core`, `mobility`, `communication`, and `safety` schemas; PostGIS; and `core.touch_updated_at()`. P2-T0's second migration implements users, sessions, verification tokens, and user profiles; later feature tables and relationships remain proposed. TypeORM synchronization and automatic migration runs are disabled. The separate `carpool_db` is not a migration target.
 
 ## Foundation conventions
 
@@ -14,7 +14,10 @@ This is the future ER model, not a claim that feature tables exist. P1-T2's firs
 erDiagram
   USERS ||--|| USER_PROFILES : has
   USERS ||--o{ SESSIONS : owns
-  USERS ||--o{ VEHICLES : owns
+  USERS ||--o| ACCOUNT_DELETION_REQUESTS : requests
+  USER_PROFILES ||--o{ VEHICLES : owns
+  VEHICLES ||--o| VEHICLE_PHOTOS : has
+  VEHICLES ||--o{ VEHICLE_RIDE_COMMITMENTS : protects
   USERS ||--o{ RIDES : drives
   VEHICLES ||--o{ RIDES : used_for
   RIDES ||--o{ RIDE_STOPS : orders
@@ -37,14 +40,20 @@ erDiagram
 
 | Relation | Key fields and relationships | Required constraints / indexes |
 | --- | --- | --- |
-| `auth.users` | UUID, unique normalized email, password hash, verification state | Unique email; password hash never projected to API |
-| `auth.sessions` | UUID, user FK, refresh hash/family, expiry, revoked time | Index user/expiry; rotate atomically; detect token reuse |
-| `auth.verification_tokens` | User FK, purpose, token hash, expiry, used time | Purpose/expiry and one-use enforcement |
-| `core.user_profiles` | User PK/FK, public display fields and private fields | Separate public/private projections; nullable fields explicit |
-| `core.vehicles` | UUID, owner FK, capacity, verification | Capacity positive; owner lookup index |
+| `auth.users` (implemented) | UUID, unique canonical ASCII email, Argon2id password hash, nullable email verification/disable times | Unique email and canonical/length checks; hash never projected to API |
+| `auth.sessions` (implemented) | UUID, user FK, refresh hash/family, expiry, revoked time, coarse client type | Unique hash; user/expiry and family indexes; active owner index; atomic rotation and reuse detection via auth.consumed_refresh_tokens |
+| `auth.account_deletion_requests` (implemented) | User PK/FK, request and optional cancellation timestamps | One owner request record, pending index, cancellation ordering; P7-T8 owns fulfillment and retention |
+| `auth.verification_tokens` (implemented) | UUID, user FK, purpose, token hash, expiry, used time | Unique hash and purpose/expiry checks; one active code per user and purpose, single-use consumption, resend limits |
+| `core.user_profiles` (implemented) | User PK/FK, required full name, nullable photo/phone/bio/city/language | Cascade on user deletion; registration creates the owner profile, and P2-T3 adds explicit public and private projections |
+| `core.user_preferences` (implemented) | Profile PK/FK, public visibility and notification preferences | One row per profile and defaults for existing users |
+| `core.emergency_contacts` (implemented) | UUID, profile FK, name, phone and relationship | Owner-scoped access, indexed owner lookup, and serialized creation at the contact limit |
+| `core.profile_photos` (implemented) | Profile PK/FK and normalized JPEG | One bounded image per owner, replaced atomically and served according to profile visibility |
+| `core.vehicles` (implemented) | UUID, owner FK, capacity, verification, default and soft deletion | 1–8 passenger seats, unique active registration and at most one active default per owner, active owner/listing index |
+| `core.vehicle_photos` (implemented) | Vehicle PK/FK, normalized JPEG | Single owner-only image up to 512 KiB |
+| `mobility.vehicle_ride_commitments` (implemented) | Ride UUID, composite vehicle/driver FK, offered seats | Vehicle index, capacity and deletion guards. The P3 ride table supplies the ride FK and owns commitment lifecycle. |
 | `mobility.rides` | UUID, driver/vehicle FKs, status, departure UTC, total and available seats, contribution in minor units | `0 <= available <= total`; positive total; indexed status/departure; driver ownership |
 | `mobility.ride_stops` | Ride FK, sequence, `geography(Point,4326)`, address/place metadata | Unique `(ride_id, sequence)`; ordered route positions; GiST on point where queried |
-| `mobility.ride_routes` | Ride FK, directed `geometry(LineString,4326)`, permitted metadata/source | Valid SRID and geometry; GiST route index; provider-compliant retention |
+| `mobility.ride_routes` | Ride FK, directed `geometry(LineString,4326)`, independent source and dataset version | Valid SRID and geometry; GiST route index; independently licensed geometry and anchors only (D-022) |
 | `mobility.bookings` | UUID, ride/passenger FKs, pickup/drop-off points and progress, seats, status, idempotency key | Positive seats; pickup before drop-off; duplicate-active-request policy; indexes ride/status and passenger/status |
 | `mobility.booking_status_history` | Booking FK, actor, old/new status, timestamp | Append-only audit of transitions |
 | `communication.conversations` | UUID, unique ride FK | One conversation per ride |

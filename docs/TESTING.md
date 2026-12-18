@@ -16,7 +16,7 @@ Run from each package directory after `npm ci`:
 | `frontend/` | `npx expo customize tsconfig.json`, `npm run typecheck`, `npm run lint` | Generate ignored typed routes and check strict client code |
 | `frontend/` | `npm test`, `npm run test:ui`, `npm run build:web` | API configuration tests, React Native component feedback tests, and web export |
 
-The backend integration suites read `backend/.env`. Point it to a disposable test database with the restricted runtime role. `test:migrations` additionally requires `GOALONG_TEST_DB` and reads `database/.env` for the owner. Do not run the integration suites against `goalong_dev` or `carpool_db`. The migration runner remains explicit and never runs on app startup.
+The backend integration suites read `backend/.env`; set `GOALONG_TEST_DB` to a disposable, migrated `goalong_test_*` database. The registration suite overrides `DB_NAME` with that guarded name and writes isolated test accounts. `test:migrations` also requires `GOALONG_TEST_DB` and reads `database/.env` for the owner. Do not run the integration suites against `goalong_dev` or `carpool_db`. The migration runner remains explicit and never runs on app startup.
 
 ## Isolated database setup
 

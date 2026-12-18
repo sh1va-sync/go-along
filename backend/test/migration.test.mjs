@@ -13,7 +13,7 @@ const env = Object.fromEntries(readFileSync(resolve('../database/.env'), 'utf8')
   return match ? [[match[1], match[2]]] : [];
 }));
 
-test('foundation migrates with restricted access and enforces shared conventions', async () => {
+test('foundation and identity migrations enforce schemas, grants, and shared conventions', async () => {
   const client = new pg.Client({
     host: '127.0.0.1',
     port: Number(env.GOALONG_DB_PORT),
@@ -25,10 +25,31 @@ test('foundation migrates with restricted access and enforces shared conventions
   try {
     const schemas = await client.query("SELECT nspname FROM pg_namespace WHERE nspname IN ('auth','core','mobility','communication','safety') ORDER BY nspname");
     assert.deepEqual(schemas.rows.map((row) => row.nspname), ['auth', 'communication', 'core', 'mobility', 'safety']);
-    assert.equal((await client.query("SELECT count(*)::int AS count FROM schema_migrations")).rows[0].count, 1);
+    assert.equal((await client.query("SELECT count(*)::int AS count FROM schema_migrations")).rows[0].count, 7);
+    assert.equal((await client.query("SELECT to_regclass('auth.account_deletion_requests') IS NOT NULL AS present")).rows[0].present, true);
+    const vehicleTables = await client.query(`
+      SELECT table_schema || '.' || table_name AS name FROM information_schema.tables
+      WHERE table_schema IN ('core', 'mobility') AND table_name IN ('vehicles', 'vehicle_photos', 'vehicle_ride_commitments')
+      ORDER BY name
+    `);
+    assert.deepEqual(vehicleTables.rows.map(({ name }) => name), [
+      'core.vehicle_photos', 'core.vehicles', 'mobility.vehicle_ride_commitments',
+    ]);
+    const profileTables = await client.query(
+      "SELECT tablename FROM pg_tables WHERE schemaname = 'core' AND tablename IN ('emergency_contacts', 'profile_photos', 'user_preferences') ORDER BY tablename",
+    );
+    assert.deepEqual(profileTables.rows.map((row) => row.tablename), ['emergency_contacts', 'profile_photos', 'user_preferences']);
+    const activeIndex = await client.query(
+      "SELECT 1 FROM pg_indexes WHERE schemaname = 'auth' AND indexname = 'verification_one_active'",
+    );
+    assert.equal(activeIndex.rowCount, 1);
+    assert.equal((await client.query("SELECT has_table_privilege('goalong_runtime','auth.consumed_refresh_tokens','SELECT') AS allowed")).rows[0].allowed, true);
     assert.equal((await client.query("SELECT count(*)::int AS count FROM pg_extension WHERE extname = 'postgis'")).rows[0].count, 1);
     const grants = await client.query("SELECT has_schema_privilege('goalong_runtime','core','USAGE') AS can_use, has_schema_privilege('goalong_runtime','core','CREATE') AS can_create");
     assert.deepEqual(grants.rows[0], { can_use: true, can_create: false });
+    const identityTables = await client.query("SELECT schemaname || '.' || tablename AS table_name FROM pg_tables WHERE (schemaname = 'auth' AND tablename IN ('users','sessions','verification_tokens')) OR (schemaname = 'core' AND tablename = 'user_profiles') ORDER BY table_name");
+    assert.deepEqual(identityTables.rows.map((row) => row.table_name), ['auth.sessions', 'auth.users', 'auth.verification_tokens', 'core.user_profiles']);
+    assert.equal((await client.query("SELECT has_table_privilege('goalong_runtime','auth.users','INSERT,SELECT') AS allowed")).rows[0].allowed, true);
 
     await client.query('BEGIN');
     try {
